@@ -1,0 +1,2960 @@
+# MASTER PROMPT
+# ENTERPRISE FIXED ASSET & LEASE ACCOUNTING
+## COMPLETE ENTERPRISE MODULE ARCHITECTURE, SUBMODULE BLUEPRINT & FEATURE AVAILABILITY CONTROL
+
+**Product:** Enterprise Fixed Asset & Lease Accounting Management System  
+**Architecture:** Full-Stack Modular Enterprise Architecture  
+**Organization:** Multi-Company / Holding  
+**Accounting Standard:** PSAK + IFRS Dual Book  
+**Asset Management:** Full Asset Lifecycle Management  
+**Lease Management:** Full Lease & Contract Intelligence  
+**Depreciation:** Multiple Methods + Component Accounting  
+**Fiscal Accounting:** Commercial vs Fiscal Accounting  
+**AI:** AI Analyst + Predictive Analytics  
+**Database:** Supabase PostgreSQL  
+**Deployment:** Vercel  
+**Frontend:** Next.js + React + TypeScript  
+**Backend:** Supabase + Server-Side Services  
+**Development:** Phase-Based Implementation + Continuous Feature Audit
+
+---
+
+# SECTION 1 — MASTER DEVELOPMENT OBJECTIVE
+
+Bangun aplikasi Enterprise Fixed Asset & Lease Accounting yang mengelola seluruh siklus hidup aset tetap dan kontrak sewa perusahaan secara terintegrasi.
+
+Sistem harus mendukung organisasi dengan banyak perusahaan, subsidiary, branch, business unit, department, cost center, project, dan location.
+
+Sistem harus memiliki tiga lapisan utama:
+
+### Layer 1 — Business Modules
+
+Mengelola seluruh aktivitas operasional dan akuntansi aset serta lease.
+
+### Layer 2 — Core Enterprise Engine
+
+Mengelola perhitungan, jurnal, validasi, workflow, authorization, audit, dan utilities secara terpusat.
+
+### Layer 3 — Enterprise Intelligence
+
+Mengelola dashboard, reporting, forecasting, predictive analytics, AI analyst, dan decision support.
+
+Seluruh modul harus terhubung melalui centralized database, service layer, event architecture, dan accounting engine.
+
+**Prinsip utama:** tidak boleh ada modul yang hanya berupa halaman UI tanpa database, business logic, API, authorization, workflow, validasi, dan testing yang sesuai.
+
+---
+
+# SECTION 2 — COMPLETE PROJECT DIRECTORY ARCHITECTURE
+
+Gunakan struktur berikut sebagai target logical architecture.
+
+```text
+enterprise-fixed-asset-lease/
+│
+├── app/
+│   ├── dashboard/
+│   ├── organization/
+│   ├── asset-management/
+│   ├── acquisition/
+│   ├── capitalization/
+│   ├── component-accounting/
+│   ├── depreciation/
+│   ├── accounting-books/
+│   ├── maintenance/
+│   ├── verification/
+│   ├── revaluation/
+│   ├── impairment/
+│   ├── disposal/
+│   ├── lease-contracts/
+│   ├── lease-accounting/
+│   ├── rou-assets/
+│   ├── lease-liabilities/
+│   ├── fiscal-accounting/
+│   ├── capex/
+│   ├── insurance/
+│   ├── asset-transfer/
+│   ├── analytics/
+│   ├── ai-intelligence/
+│   ├── integrations/
+│   ├── reports/
+│   ├── administration/
+│   └── development-control/
+│
+├── modules/
+│   ├── organization/
+│   ├── asset-master/
+│   ├── asset-classification/
+│   ├── acquisition/
+│   ├── capitalization/
+│   ├── cip-management/
+│   ├── component-accounting/
+│   ├── depreciation/
+│   ├── accounting-books/
+│   ├── asset-transfer/
+│   ├── maintenance/
+│   ├── verification/
+│   ├── insurance/
+│   ├── revaluation/
+│   ├── impairment/
+│   ├── disposal/
+│   ├── lease-contracts/
+│   ├── lease-assessment/
+│   ├── lease-accounting/
+│   ├── rou-assets/
+│   ├── lease-liabilities/
+│   ├── lease-modification/
+│   ├── fiscal-accounting/
+│   ├── capex/
+│   ├── analytics/
+│   ├── ai-intelligence/
+│   ├── integrations/
+│   ├── reporting/
+│   ├── workflow/
+│   └── development-control/
+│
+├── core/
+│   ├── accounting-engine/
+│   ├── calculation-engine/
+│   ├── journal-engine/
+│   ├── depreciation-engine/
+│   ├── lease-engine/
+│   ├── valuation-engine/
+│   ├── fiscal-engine/
+│   ├── allocation-engine/
+│   ├── reconciliation-engine/
+│   ├── workflow-engine/
+│   ├── authorization/
+│   ├── audit/
+│   ├── validation/
+│   ├── event-engine/
+│   ├── notification-engine/
+│   ├── document-engine/
+│   ├── integration-engine/
+│   ├── reporting-engine/
+│   ├── feature-registry/
+│   └── utilities/
+│
+├── components/
+│   ├── ui/
+│   ├── forms/
+│   ├── tables/
+│   ├── charts/
+│   ├── dashboards/
+│   ├── financial/
+│   ├── asset/
+│   ├── lease/
+│   ├── workflow/
+│   └── shared/
+│
+├── services/
+│   ├── asset-service/
+│   ├── depreciation-service/
+│   ├── lease-service/
+│   ├── accounting-service/
+│   ├── reporting-service/
+│   ├── integration-service/
+│   └── ai-service/
+│
+├── database/
+│   ├── migrations/
+│   ├── schema/
+│   ├── functions/
+│   ├── triggers/
+│   ├── policies/
+│   ├── seeds/
+│   └── tests/
+│
+├── integrations/
+│   ├── general-ledger/
+│   ├── accounts-payable/
+│   ├── procurement/
+│   ├── cost-accounting/
+│   ├── budgeting/
+│   ├── tax/
+│   └── financial-reporting/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── accounting/
+│   ├── security/
+│   ├── regression/
+│   └── e2e/
+│
+├── docs/
+│   ├── prd/
+│   ├── architecture/
+│   ├── erd/
+│   ├── accounting-rules/
+│   ├── api/
+│   ├── workflows/
+│   └── phase-reports/
+│
+└── config/
+    ├── accounting-policies/
+    ├── depreciation-methods/
+    ├── lease-policies/
+    ├── fiscal-policies/
+    └── feature-flags/
+```
+
+Struktur ini adalah target arsitektur logis, bukan instruksi untuk membuat seluruh folder kosong. Gunakan struktur folder yang sesuai dengan framework aktual dan hindari duplikasi domain atau service.
+
+---
+
+# SECTION 3 — COMPLETE BUSINESS MODULES & SUBMODULES
+
+# DOMAIN 01 — ORGANIZATION & ENTERPRISE FOUNDATION
+
+**Tujuan:** menjadi fondasi seluruh data, transaksi, otorisasi, dan pelaporan perusahaan.
+
+### 1.1 Organization Management
+- Organization Profile
+- Organization Hierarchy
+- Organization Registration
+- Organization Settings
+- Organization Documents
+- Organization Status
+- Organization Audit History
+
+### 1.2 Holding Management
+- Holding Register
+- Parent Company
+- Subsidiary Management
+- Ownership Structure
+- Company Relationship
+- Intercompany Relationship
+- Consolidated Organization View
+
+### 1.3 Company Management
+- Company Register
+- Legal Entity
+- Company Code
+- Legal Name
+- Tax Identification
+- Functional Currency
+- Reporting Currency
+- Accounting Standards
+- Company Policies
+
+### 1.4 Branch Management
+- Branch Register
+- Branch Hierarchy
+- Branch Address
+- Branch Manager
+- Branch Cost Center
+- Branch Asset Ownership
+
+### 1.5 Department Management
+- Department Register
+- Department Hierarchy
+- Department Head
+- Department Budget
+- Department Asset Responsibility
+
+### 1.6 Cost Center & Profit Center
+- Cost Center Register
+- Profit Center Register
+- Cost Allocation
+- Department Mapping
+- Asset Cost Center Assignment
+- Depreciation Allocation Mapping
+
+### 1.7 Project Management Reference
+- Project Register
+- Project Code
+- Project Budget
+- Project Cost
+- CIP Project Mapping
+- Project Asset Allocation
+
+### 1.8 Location Management
+- Country
+- Province
+- City
+- Building
+- Floor
+- Room
+- Site
+- Warehouse
+- GPS Location
+- Location Hierarchy
+
+### 1.9 Accounting Calendar
+- Fiscal Year
+- Accounting Period
+- Period Status
+- Period Lock
+- Opening Period
+- Closing Period
+- Calendar Configuration
+
+**Output:** Organization Master, Company Hierarchy, Responsibility Structure.
+
+---
+
+# DOMAIN 02 — ASSET MASTER MANAGEMENT
+
+**Tujuan:** menyediakan single source of truth seluruh aset perusahaan.
+
+### 2.1 Asset Register
+- Asset Master List
+- Asset Detail
+- Asset Code
+- Asset Numbering
+- Asset Description
+- Asset Acquisition Reference
+- Asset Status
+- Asset History
+
+### 2.2 Asset Classification
+- Asset Category
+- Asset Subcategory
+- Asset Class
+- Asset Group
+- Asset Type
+- Tangible Asset
+- Intangible Asset (opsional)
+- Investment Property Classification (opsional)
+- Biological Asset Classification (opsional)
+
+### 2.3 Asset Identification
+- Serial Number
+- Manufacturer
+- Brand
+- Model
+- Product Number
+- Barcode
+- QR Code
+- RFID Reference
+- Asset Tag
+
+### 2.4 Asset Ownership
+- Legal Owner
+- Economic User
+- Custodian
+- Responsible Department
+- Asset Holder
+- Ownership Type
+- Joint Ownership Reference
+
+### 2.5 Asset Location
+- Physical Location
+- Assigned Location
+- Current Location
+- Historical Location
+- GPS Coordinates
+- Location Transfer History
+
+### 2.6 Asset Condition
+- New
+- Good
+- Fair
+- Damaged
+- Under Repair
+- Idle
+- Obsolete
+- Unusable
+
+### 2.7 Asset Documents
+- Purchase Invoice
+- Purchase Order
+- Delivery Document
+- Warranty
+- Technical Specification
+- Asset Photo
+- Ownership Certificate
+- Inspection Report
+- Supporting Documents
+
+### 2.8 Asset Profile
+- Financial Profile
+- Technical Profile
+- Operational Profile
+- Accounting Profile
+- Maintenance Profile
+- Insurance Profile
+- Compliance Profile
+
+### 2.9 Asset Search & Discovery
+- Global Asset Search
+- Advanced Filters
+- Saved Filters
+- Asset Relationship Search
+- Duplicate Asset Detection
+- Bulk Import
+- Bulk Update
+- Export
+
+**Output:** Complete Fixed Asset Register and Asset Master Profile.
+
+---
+
+# DOMAIN 03 — ASSET ACQUISITION
+
+**Tujuan:** mengelola seluruh aktivitas perolehan aset.
+
+### 3.1 Acquisition Request
+- New Asset Request
+- Replacement Request
+- Expansion Request
+- Strategic Investment Request
+- Emergency Acquisition
+
+### 3.2 Procurement Reference
+- Purchase Requisition
+- Purchase Order
+- Vendor
+- Contract
+- Goods Receipt
+- Delivery Confirmation
+
+### 3.3 Invoice Management
+- Vendor Invoice Reference
+- Invoice Date
+- Invoice Amount
+- Tax Amount
+- Invoice Allocation
+- Partial Invoice
+- Multiple Invoice Allocation
+- Invoice Reconciliation
+
+### 3.4 Acquisition Cost Management
+- Purchase Price
+- Freight
+- Installation
+- Testing
+- Professional Fees
+- Site Preparation
+- Other Direct Costs
+- Cost Allocation
+
+### 3.5 Acquisition Recognition
+- Recognition Assessment
+- Recognition Date
+- Asset Ownership Assessment
+- Asset Control Assessment
+- Recognition Approval
+
+### 3.6 Acquisition Monitoring
+- Acquisition Pipeline
+- Acquisition Commitment
+- Acquisition Status
+- Acquisition Variance
+- Acquisition History
+
+### 3.7 Acquisition Controls
+- Duplicate Invoice Detection
+- Purchase Order Matching
+- Goods Receipt Matching
+- Budget Validation
+- Approval Validation
+
+**Output:** Acquisition Register, Acquisition Cost Report, Acquisition Journal.
+
+---
+
+# DOMAIN 04 — ASSET CAPITALIZATION
+
+### 4.1 Capitalization Assessment
+- Capitalization Eligibility
+- Recognition Criteria
+- Capitalization Threshold
+- Expense vs Capital Expenditure
+- Directly Attributable Cost Assessment
+- Policy Validation
+
+### 4.2 Capitalization Processing
+- Capitalization Request
+- Capitalization Date
+- Available-for-Use Date
+- Capitalization Amount
+- Cost Allocation
+- Asset Recognition
+- Capitalization Approval
+
+### 4.3 Capitalization Adjustment
+- Additional Capitalization
+- Subsequent Expenditure
+- Component Replacement
+- Capital Improvement
+- Cost Adjustment
+- Capitalization Reversal
+
+### 4.4 Capitalization Journal
+- Fixed Asset Debit
+- CIP Credit
+- AP / Clearing Reference
+- Journal Mapping
+- Posting Approval
+
+**Output:** Capitalization Register, Capitalization Journal, Capitalization Report.
+
+---
+
+# DOMAIN 05 — CONSTRUCTION IN PROGRESS (CIP)
+
+### 5.1 CIP Project
+- CIP Register
+- Project Reference
+- Project Owner
+- Project Manager
+- Project Status
+- Completion Date
+
+### 5.2 CIP Cost Collection
+- Material Cost
+- Labor Cost
+- Contractor Cost
+- Equipment Cost
+- Professional Fees
+- Eligible Overhead
+- Borrowing Cost Assessment
+
+### 5.3 CIP Budget
+- Original Budget
+- Revised Budget
+- Actual Cost
+- Committed Cost
+- Forecast at Completion
+- Budget Variance
+
+### 5.4 CIP Monitoring
+- Project Progress
+- Milestone
+- Cost Progress
+- Schedule Progress
+- Project Risk
+- Delay Analysis
+
+### 5.5 CIP Capitalization
+- Completion Assessment
+- Available-for-Use Assessment
+- Component Allocation
+- Transfer to Fixed Asset
+- Capitalization Journal
+
+**Output:** CIP Register, CIP Aging, CIP Cost Report, CIP Completion Report.
+
+---
+
+# DOMAIN 06 — COMPONENT ACCOUNTING
+
+### 6.1 Component Register
+- Parent Asset
+- Component Code
+- Component Description
+- Component Category
+- Component Value
+- Component Status
+
+### 6.2 Component Allocation
+- Total Asset Cost
+- Component Cost
+- Allocation Basis
+- Relative Value Allocation
+- Residual Allocation
+- Cost Reconciliation
+
+### 6.3 Component Measurement
+- Component Useful Life
+- Residual Value
+- Depreciation Method
+- Depreciation Start Date
+- Component Book Value
+
+### 6.4 Component Replacement
+- Replacement Request
+- Old Component Derecognition
+- New Component Recognition
+- Replacement Cost
+- Replacement Approval
+- Accounting Adjustment
+
+### 6.5 Component Disposal
+- Component Disposal
+- Component NBV
+- Gain/Loss
+- Disposal Journal
+
+### 6.6 Component Reconciliation
+- Parent Cost vs Component Cost
+- Component Depreciation
+- Component NBV
+- Component Movement
+
+**Output:** Component Register, Component Depreciation, Component Movement.
+
+---
+
+# DOMAIN 07 — DEPRECIATION MANAGEMENT
+
+### 7.1 Depreciation Policy
+- Depreciation Policy Register
+- Asset Category Mapping
+- Accounting Book Mapping
+- Effective Date
+- Useful Life Policy
+- Residual Value Policy
+- Depreciation Convention
+
+### 7.2 Depreciation Methods
+- Straight Line
+- Declining Balance
+- Double Declining Balance
+- Units of Production
+- Component-Based
+- Configurable Method
+
+### 7.3 Depreciation Parameters
+- Acquisition Cost
+- Residual Value
+- Depreciable Amount
+- Useful Life
+- Remaining Useful Life
+- Depreciation Start Date
+- Depreciation End Date
+
+### 7.4 Depreciation Calculation
+- Monthly Calculation
+- Annual Calculation
+- Daily Proration
+- Partial Period
+- Full Period
+- Catch-up Calculation
+- Prospective Estimate Changes
+
+### 7.5 Depreciation Schedule
+- Monthly Schedule
+- Annual Schedule
+- Future Schedule
+- Accumulated Depreciation
+- Current Period Depreciation
+- Net Book Value
+
+### 7.6 Depreciation Processing
+- Calculation Preview
+- Validation
+- Depreciation Run
+- Approval
+- Journal Generation
+- Posting
+- Reversal
+- Recalculation
+
+### 7.7 Depreciation Adjustment
+- Useful Life Revision
+- Residual Value Revision
+- Method Change
+- Asset Improvement
+- Impairment Impact
+- Disposal Impact
+
+### 7.8 Depreciation Analysis
+- Depreciation Trend
+- Asset Age
+- Remaining Useful Life
+- Fully Depreciated Asset
+- Depreciation Forecast
+- Category Comparison
+
+**Output:** Depreciation Schedule, Depreciation Register, NBV Report, Depreciation Journal.
+
+---
+
+# DOMAIN 08 — ACCOUNTING BOOKS MANAGEMENT
+
+### 8.1 Accounting Book Setup
+- PSAK Book
+- IFRS Book
+- Fiscal Book
+- Management Book (opsional)
+- Book Currency
+- Book Effective Date
+
+### 8.2 Accounting Policy
+- Accounting Standard
+- Policy Version
+- Effective Date
+- Policy Approval
+- Asset Category Rule
+- Measurement Rule
+- Depreciation Rule
+- Lease Rule
+
+### 8.3 Asset Book
+- Asset Book Register
+- Book Acquisition Cost
+- Accumulated Depreciation
+- Impairment Balance
+- Revaluation Reserve
+- Carrying Amount
+
+### 8.4 Dual Book Measurement
+- PSAK Measurement
+- IFRS Measurement
+- Measurement Differences
+- Adjustment Entries
+- Reconciliation
+
+### 8.5 Book-to-Book Reconciliation
+- Cost Difference
+- Depreciation Difference
+- Impairment Difference
+- Revaluation Difference
+- Disposal Difference
+- Lease Difference
+
+### 8.6 Accounting Book Closing
+- Period Validation
+- Depreciation Completion
+- Lease Completion
+- Journal Reconciliation
+- Book Lock
+- Book Closing Report
+
+**Output:** Dual Book Register, Book Reconciliation, Book Closing Report.
+
+---
+
+# DOMAIN 09 — ASSET TRANSFER & ASSIGNMENT
+
+### 9.1 Asset Assignment
+- Custodian Assignment
+- Employee Reference
+- Department Assignment
+- Responsibility Assignment
+
+### 9.2 Asset Transfer
+- Location Transfer
+- Department Transfer
+- Branch Transfer
+- Cost Center Transfer
+- Project Transfer
+- Intercompany Transfer
+
+### 9.3 Transfer Processing
+- Transfer Request
+- Transfer Approval
+- Effective Date
+- Transfer Execution
+- Transfer Confirmation
+- Transfer History
+
+### 9.4 Intercompany Transfer
+- Transferor Company
+- Transferee Company
+- Transfer Value
+- Related-Party Reference
+- Accounting Treatment
+- Consolidation Adjustment
+
+**Output:** Asset Movement Report, Custodian Report, Transfer History.
+
+---
+
+# DOMAIN 10 — ASSET MAINTENANCE
+
+### 10.1 Maintenance Master
+- Maintenance Category
+- Maintenance Type
+- Maintenance Vendor
+- Maintenance Technician
+- Maintenance Policy
+
+### 10.2 Preventive Maintenance
+- Maintenance Plan
+- Scheduled Maintenance
+- Recurring Maintenance
+- Inspection Schedule
+- Service Interval
+
+### 10.3 Corrective Maintenance
+- Breakdown Request
+- Damage Report
+- Repair Request
+- Work Order
+- Repair Completion
+
+### 10.4 Predictive Maintenance
+- Condition Monitoring
+- Usage Monitoring
+- Failure Indicators
+- Risk Scoring
+- Maintenance Prediction
+
+### 10.5 Maintenance Work Orders
+- Work Order Register
+- Technician Assignment
+- Planned Date
+- Actual Date
+- Work Description
+- Work Status
+- Completion Approval
+
+### 10.6 Maintenance Cost
+- Spare Parts
+- Labor Cost
+- Contractor Cost
+- Repair Cost
+- Inspection Cost
+- Maintenance Overhead
+
+### 10.7 Maintenance Accounting
+- Expense Assessment
+- Capitalization Assessment
+- Cost Center Allocation
+- GL Mapping
+- Maintenance Journal
+
+### 10.8 Maintenance Analytics
+- Maintenance Cost per Asset
+- Repair Frequency
+- Downtime
+- Mean Time Between Failures
+- Mean Time to Repair
+- Maintenance vs Replacement
+
+**Output:** Maintenance Register, Maintenance Cost Report, Downtime Report.
+
+---
+
+# DOMAIN 11 — PHYSICAL ASSET VERIFICATION
+
+### 11.1 Verification Planning
+- Annual Verification
+- Periodic Verification
+- Random Verification
+- Risk-Based Verification
+- Verification Campaign
+
+### 11.2 Physical Verification
+- QR Scan
+- Barcode Scan
+- RFID Reference
+- Asset Photo
+- GPS Location
+- Physical Condition
+- Custodian Confirmation
+
+### 11.3 Verification Result
+- Verified Asset
+- Missing Asset
+- Unregistered Asset
+- Wrong Location
+- Wrong Custodian
+- Damaged Asset
+- Duplicate Asset
+
+### 11.4 Reconciliation
+- Register vs Physical
+- Location Difference
+- Condition Difference
+- Custodian Difference
+- Financial Impact
+
+### 11.5 Corrective Action
+- Asset Investigation
+- Status Correction
+- Transfer Request
+- Disposal Request
+- Journal Adjustment
+
+**Output:** Physical Verification Report, Missing Asset Report, Reconciliation Report.
+
+---
+
+# DOMAIN 12 — ASSET INSURANCE
+
+### 12.1 Insurance Register
+- Policy Register
+- Insurance Provider
+- Policy Number
+- Insured Asset
+- Coverage Type
+- Coverage Value
+
+### 12.2 Insurance Monitoring
+- Premium
+- Start Date
+- Expiry Date
+- Renewal Date
+- Coverage Adequacy
+- Insurance Gap
+
+### 12.3 Claims Management
+- Claim Request
+- Incident
+- Damage Assessment
+- Claim Amount
+- Claim Status
+- Claim Settlement
+
+### 12.4 Insurance Analytics
+- Asset Coverage Ratio
+- Premium by Category
+- Claim Frequency
+- Uninsured Asset
+- Expiring Policies
+
+**Output:** Insurance Register, Insurance Coverage Report, Claims Report.
+
+---
+
+# DOMAIN 13 — ASSET REVALUATION
+
+### 13.1 Revaluation Planning
+- Revaluation Policy
+- Revaluation Frequency
+- Asset Category Scope
+- Revaluation Schedule
+
+### 13.2 Valuation Assessment
+- Fair Value
+- Valuation Method
+- Market Evidence
+- Independent Valuer
+- Valuation Report
+- Valuation Date
+
+### 13.3 Revaluation Processing
+- Previous Carrying Amount
+- New Fair Value
+- Upward Revaluation
+- Downward Revaluation
+- Accumulated Depreciation Treatment
+- Revaluation Adjustment
+
+### 13.4 Revaluation Accounting
+- Revaluation Surplus
+- Revaluation Deficit
+- OCI Mapping
+- Profit or Loss Mapping
+- Deferred Tax Assessment
+
+### 13.5 Revaluation Monitoring
+- Revaluation History
+- Valuation Variance
+- Book Reconciliation
+
+**Output:** Revaluation Register, Revaluation Reserve Report, Revaluation Journal.
+
+---
+
+# DOMAIN 14 — ASSET IMPAIRMENT
+
+### 14.1 Impairment Indicators
+- Physical Damage
+- Obsolescence
+- Market Decline
+- Operational Underperformance
+- Economic Changes
+- Adverse Legal Changes
+
+### 14.2 Impairment Assessment
+- Individual Asset
+- Cash Generating Unit
+- Recoverable Amount
+- Value in Use
+- Fair Value Less Costs of Disposal
+- Discount Rate
+- Forecast Cash Flow
+
+### 14.3 Impairment Processing
+- Carrying Amount
+- Recoverable Amount
+- Impairment Loss
+- Allocation to CGU Assets
+- Impairment Reversal
+
+### 14.4 Impairment Accounting
+- Impairment Journal
+- Accumulated Impairment
+- Reversal Journal
+- Revaluation Interaction
+- Deferred Tax Integration
+
+### 14.5 Impairment Monitoring
+- Impairment History
+- Reversal Indicators
+- Asset Risk
+- CGU Performance
+
+**Output:** Impairment Assessment, Impairment Register, Impairment Journal.
+
+---
+
+# DOMAIN 15 — ASSET DISPOSAL
+
+### 15.1 Disposal Planning
+- Disposal Proposal
+- Asset Retirement
+- Obsolete Asset
+- Replacement Disposal
+- Strategic Disposal
+
+### 15.2 Disposal Method
+- Asset Sale
+- Scrapping
+- Donation
+- Write-Off
+- Retirement
+- Abandonment
+
+### 15.3 Disposal Valuation
+- Acquisition Cost
+- Accumulated Depreciation
+- Accumulated Impairment
+- Carrying Amount
+- Sale Proceeds
+- Disposal Cost
+
+### 15.4 Disposal Processing
+- Disposal Request
+- Disposal Approval
+- Disposal Date
+- Buyer
+- Sale Invoice
+- Asset Derecognition
+
+### 15.5 Gain/Loss Calculation
+- Disposal Proceeds
+- Net Carrying Amount
+- Disposal Costs
+- Gain on Disposal
+- Loss on Disposal
+
+### 15.6 Disposal Accounting
+- Asset Derecognition
+- Accumulated Depreciation Reversal
+- Impairment Reversal
+- Gain/Loss Recognition
+- Journal Posting
+
+### 15.7 Disposal Reporting
+- Disposal Register
+- Disposal History
+- Gain/Loss Report
+
+**Output:** Asset Disposal Register, Gain/Loss Report, Disposal Journal.
+
+---
+
+# DOMAIN 16 — LEASE CONTRACT MANAGEMENT
+
+### 16.1 Contract Register
+- Lease Contract Register
+- Contract Number
+- Contract Type
+- Lessor
+- Lessee
+- Contract Owner
+- Company
+- Contract Status
+
+### 16.2 Contract Documents
+- Master Agreement
+- Amendment
+- Addendum
+- Payment Terms
+- Legal Documents
+- Supporting Documents
+- Contract Version
+
+### 16.3 Contract Terms
+- Contract Commencement
+- Contract End
+- Payment Frequency
+- Fixed Payments
+- Variable Payments
+- Escalation
+- Incentives
+- Renewal Options
+- Termination Options
+- Purchase Options
+
+### 16.4 Contract Asset Identification
+- Identified Asset
+- Asset Description
+- Asset Location
+- Supplier Substitution Rights
+- Exclusive Use
+- Capacity Assessment
+
+### 16.5 Contract Lifecycle
+- Draft
+- Review
+- Approved
+- Active
+- Modified
+- Renewed
+- Terminated
+- Expired
+
+### 16.6 Contract Monitoring
+- Expiration Alerts
+- Renewal Alerts
+- Payment Alerts
+- Compliance Alerts
+- Missing Documents
+- Contract Obligation Tracking
+
+**Output:** Lease Contract Register, Contract Obligation Report, Expiration Calendar.
+
+---
+
+# DOMAIN 17 — LEASE IDENTIFICATION & ASSESSMENT
+
+### 17.1 Contract Screening
+- Contract Screening
+- Embedded Lease Identification
+- Service vs Lease Assessment
+- Contract Scope Assessment
+
+### 17.2 Identified Asset Assessment
+- Explicitly Identified Asset
+- Implicitly Identified Asset
+- Substitution Rights
+- Substantive Substitution Assessment
+
+### 17.3 Control Assessment
+- Economic Benefits
+- Right to Direct Use
+- Decision-Making Rights
+- Customer Control Assessment
+
+### 17.4 Lease Component
+- Lease Component
+- Non-Lease Component
+- Multiple Lease Components
+- Allocation of Consideration
+
+### 17.5 Exemption Assessment
+- Short-Term Lease
+- Low-Value Asset
+- Practical Expedient
+- Exemption Election
+
+### 17.6 Lease Classification Output
+- Contains Lease
+- Service Contract
+- Mixed Contract
+- Exempt Lease
+- Manual Assessment Required
+
+**Output:** Lease Assessment Register, Lease Identification Report.
+
+---
+
+# DOMAIN 18 — LEASE ACCOUNTING ENGINE
+
+### 18.1 Lease Accounting Policy
+- Lease Accounting Book
+- Initial Measurement Policy
+- Discount Rate Policy
+- Lease Term Policy
+- Depreciation Policy
+- Exemption Policy
+
+### 18.2 Lease Payment Management
+- Fixed Payments
+- In-Substance Fixed Payments
+- Variable Payments
+- Index-Linked Payments
+- Purchase Option Payments
+- Termination Penalties
+- Residual Value Guarantees
+
+### 18.3 Discount Rate Management
+- Implicit Rate
+- Incremental Borrowing Rate
+- Currency
+- Company
+- Term
+- Collateral Assessment
+- Rate Effective Date
+- Rate Approval
+
+### 18.4 Initial Measurement
+- Present Value
+- Initial Lease Liability
+- Initial ROU Asset
+- Prepaid Lease Payments
+- Lease Incentives
+- Initial Direct Costs
+- Restoration Obligations
+
+### 18.5 Subsequent Measurement
+- Interest Accretion
+- Lease Payment
+- Principal Reduction
+- Liability Balance
+- ROU Depreciation
+- ROU Impairment
+
+### 18.6 Lease Modification
+- Scope Increase
+- Scope Decrease
+- Contract Extension
+- Contract Reduction
+- Payment Change
+- Discount Rate Change
+- Separate Lease Assessment
+
+### 18.7 Lease Remeasurement
+- Lease Term Reassessment
+- Purchase Option Reassessment
+- Index Changes
+- Rate Changes
+- Liability Adjustment
+- ROU Adjustment
+
+### 18.8 Lease Termination
+- Full Termination
+- Partial Termination
+- Derecognition
+- Gain/Loss
+- Termination Journal
+
+### 18.9 Lease Accounting Controls
+- Schedule Validation
+- Payment Reconciliation
+- Liability Reconciliation
+- ROU Reconciliation
+- Dual Book Reconciliation
+
+**Output:** Lease Accounting Schedule, Lease Measurement Register, Lease Journal.
+
+---
+
+# DOMAIN 19 — RIGHT-OF-USE ASSET MANAGEMENT
+
+### 19.1 ROU Register
+- ROU Asset Code
+- Contract Reference
+- Company
+- Underlying Asset
+- Initial Measurement
+- Commencement Date
+
+### 19.2 ROU Initial Cost
+- Initial Liability
+- Prepayment
+- Incentive
+- Direct Cost
+- Restoration Cost
+
+### 19.3 ROU Depreciation
+- Useful Life
+- Lease Term
+- Ownership Transfer Assessment
+- Purchase Option Assessment
+- Depreciation Method
+- Depreciation Schedule
+
+### 19.4 ROU Adjustment
+- Modification Adjustment
+- Remeasurement Adjustment
+- Impairment
+- Partial Derecognition
+- Full Derecognition
+
+### 19.5 ROU Book Value
+- Gross ROU Cost
+- Accumulated Depreciation
+- Accumulated Impairment
+- Carrying Amount
+
+### 19.6 ROU Analytics
+- ROU by Company
+- ROU by Category
+- ROU Trend
+- ROU Maturity
+- ROU Utilization
+
+**Output:** ROU Register, ROU Depreciation Schedule, ROU Movement Report.
+
+---
+
+# DOMAIN 20 — LEASE LIABILITY MANAGEMENT
+
+### 20.1 Liability Register
+- Lease Liability ID
+- Contract Reference
+- Initial Liability
+- Current Liability
+- Non-Current Liability
+- Outstanding Balance
+
+### 20.2 Amortization Schedule
+- Opening Balance
+- Interest Expense
+- Lease Payment
+- Principal Reduction
+- Closing Balance
+
+### 20.3 Liability Classification
+- Current Portion
+- Non-Current Portion
+- Maturity Profile
+- Reclassification
+
+### 20.4 Payment Monitoring
+- Payment Due
+- Payment Made
+- Outstanding Payment
+- Late Payment
+- Payment Reconciliation
+
+### 20.5 Liability Adjustment
+- Modification
+- Remeasurement
+- Termination
+- Currency Adjustment where applicable
+
+### 20.6 Lease Liability Analytics
+- Liability Trend
+- Interest Expense Trend
+- Maturity Analysis
+- Payment Forecast
+- Current vs Non-Current
+
+**Output:** Lease Liability Register, Liability Amortization Schedule, Maturity Report.
+
+---
+
+# DOMAIN 21 — LEASE MODIFICATION & CONTRACT EVENTS
+
+### 21.1 Contract Amendment
+- Amendment Register
+- Amendment Date
+- Effective Date
+- Changed Clauses
+- Approval
+
+### 21.2 Modification Assessment
+- Separate Lease Assessment
+- Scope Change
+- Consideration Change
+- Contract Term Change
+- Discount Rate Assessment
+
+### 21.3 Remeasurement Events
+- Extension
+- Reduction
+- Purchase Option Change
+- Index Change
+- Rate Change
+
+### 21.4 Termination Events
+- Partial Termination
+- Full Termination
+- Early Termination
+- Lease Replacement
+
+### 21.5 Event Accounting
+- Liability Adjustment
+- ROU Adjustment
+- Gain/Loss
+- Journal
+- Disclosure Update
+
+**Output:** Lease Modification Register, Remeasurement Report, Event Journal.
+
+---
+
+# DOMAIN 22 — FISCAL ACCOUNTING & TAX
+
+### 22.1 Fiscal Policy
+- Fiscal Asset Category
+- Tax Depreciation Policy
+- Fiscal Useful Life
+- Fiscal Method
+- Effective Date
+
+### 22.2 Fiscal Asset Register
+- Fiscal Cost
+- Fiscal Accumulated Depreciation
+- Fiscal NBV
+- Fiscal Asset Status
+
+### 22.3 Fiscal Depreciation
+- Tax Depreciation Group
+- Tax Method
+- Tax Useful Life
+- Fiscal Depreciation Schedule
+- Fiscal Disposal
+
+### 22.4 Commercial vs Fiscal Reconciliation
+- Commercial NBV
+- Fiscal NBV
+- Depreciation Difference
+- Permanent Difference
+- Temporary Difference
+
+### 22.5 Deferred Tax Interface
+- Temporary Difference
+- Tax Base
+- Carrying Amount
+- Deferred Tax Asset
+- Deferred Tax Liability
+- Deferred Tax Movement
+
+### 22.6 Tax Reporting
+- Fiscal Asset Register
+- Fiscal Depreciation Report
+- Commercial-Fiscal Reconciliation
+- Tax Adjustment Report
+
+**Output:** Fiscal Asset Register, Fiscal Depreciation Schedule, Deferred Tax Supporting Schedule.
+
+Catatan: konfigurasi tarif, kelompok, masa manfaat, dan perlakuan fiskal Indonesia harus versioned berdasarkan peraturan yang berlaku, bukan ditanam permanen dalam kode.
+
+---
+
+# DOMAIN 23 — CAPEX & INVESTMENT MANAGEMENT
+
+### 23.1 CAPEX Planning
+- CAPEX Request
+- Annual CAPEX Plan
+- Multi-Year CAPEX Plan
+- Strategic Investment
+- Replacement Investment
+- Expansion Investment
+
+### 23.2 CAPEX Budget
+- Original Budget
+- Revised Budget
+- Budget Allocation
+- Budget Approval
+- Budget Availability
+
+### 23.3 CAPEX Commitment
+- Purchase Order Commitment
+- Contract Commitment
+- Project Commitment
+- Outstanding Commitment
+
+### 23.4 CAPEX Actual
+- Actual Acquisition
+- Actual Capitalization
+- Actual Project Cost
+- Actual Payment
+
+### 23.5 CAPEX Variance
+- Budget vs Actual
+- Budget vs Commitment
+- Forecast vs Budget
+- Cost Overrun
+- Schedule Variance
+
+### 23.6 Investment Evaluation
+- NPV
+- IRR
+- Payback Period
+- Replacement Analysis
+- Lifecycle Cost
+- Cost-Benefit Analysis
+
+### 23.7 CAPEX Forecast
+- Remaining Project Cost
+- Forecast at Completion
+- Future Investment
+- Cash Requirement
+
+**Output:** CAPEX Dashboard, Investment Register, Budget Variance Report.
+
+---
+
+# DOMAIN 24 — ASSET & LEASE ANALYTICS
+
+### 24.1 Asset Portfolio Analytics
+- Total Asset Cost
+- Total NBV
+- Asset Distribution
+- Asset Age
+- Asset Condition
+- Asset Category Analysis
+
+### 24.2 Depreciation Analytics
+- Depreciation Trend
+- Future Depreciation
+- Fully Depreciated Assets
+- Remaining Useful Life
+- Depreciation by Company
+
+### 24.3 Lease Analytics
+- ROU Value
+- Lease Liability
+- Interest Expense
+- Lease Payment Forecast
+- Lease Maturity Profile
+- Contract Expiration
+
+### 24.4 Maintenance Analytics
+- Maintenance Cost
+- Downtime
+- Repair Frequency
+- Failure Rate
+- Asset Availability
+
+### 24.5 Financial Analytics
+- CAPEX
+- OPEX
+- Asset Lifecycle Cost
+- Asset Utilization
+- Replacement Cost
+- Disposal Gain/Loss
+
+### 24.6 Dual Book Analytics
+- PSAK vs IFRS
+- Commercial vs Fiscal
+- NBV Differences
+- Depreciation Differences
+- Lease Measurement Differences
+
+### 24.7 Holding Analytics
+- Consolidated Asset Value
+- Asset by Subsidiary
+- Group Depreciation
+- Group Lease Liability
+- Intercompany Asset Movement
+
+**Output:** Enterprise Asset Intelligence Dashboard.
+
+---
+
+# DOMAIN 25 — AI INTELLIGENCE
+
+### 25.1 AI Asset Analyst
+- Asset Portfolio Analysis
+- Asset Value Analysis
+- Asset Aging Analysis
+- Asset Utilization Insights
+- Asset Risk Analysis
+
+### 25.2 AI Depreciation Analyst
+- Depreciation Anomaly
+- Useful Life Review
+- Residual Value Analysis
+- Depreciation Forecast
+- Book Difference Detection
+
+### 25.3 AI Lease Analyst
+- Lease Liability Analysis
+- ROU Trend Analysis
+- Payment Forecast
+- Contract Risk
+- Maturity Analysis
+
+### 25.4 AI Contract Intelligence
+- Document Extraction
+- Clause Identification
+- Payment Extraction
+- Contract Date Extraction
+- Renewal Detection
+- Missing Information Detection
+
+### 25.5 AI Maintenance Predictor
+- Failure Prediction
+- Maintenance Forecast
+- Repair Cost Prediction
+- Asset Replacement Signal
+
+### 25.6 AI Cost Detective
+- Unusual Maintenance Cost
+- Unexpected Depreciation
+- Duplicate Invoice
+- Asset Cost Anomaly
+- CAPEX Variance
+
+### 25.7 AI CAPEX Intelligence
+- Investment Prioritization
+- Replacement Recommendation
+- CAPEX Forecast
+- Scenario Analysis
+
+### 25.8 AI Executive Briefing
+- Monthly Asset Summary
+- Lease Exposure Summary
+- Major Risks
+- Financial Impact
+- Recommended Actions
+
+### 25.9 AI Governance
+- Evidence Reference
+- Confidence Score
+- Model Version
+- Human Review
+- Feedback
+- Audit History
+
+**Output:** AI Analyst Workspace, Predictive Analytics, Executive Briefing.
+
+AI tidak boleh membuat perubahan accounting records, menyetujui transaksi, atau memposting jurnal secara mandiri.
+
+---
+
+# DOMAIN 26 — FINANCIAL INTEGRATIONS
+
+### 26.1 General Ledger Integration
+- Chart of Accounts Mapping
+- Journal Interface
+- Journal Posting
+- Posting Confirmation
+- Reversal Interface
+- GL Reconciliation
+
+### 26.2 Accounts Payable Integration
+- Vendor Invoice
+- Invoice Matching
+- Asset Invoice Allocation
+- Lease Payment Invoice
+- AP Reconciliation
+
+### 26.3 Procurement Integration
+- Purchase Requisition
+- Purchase Order
+- Goods Receipt
+- Vendor Contract
+- CAPEX Commitment
+
+### 26.4 Cost Accounting Integration
+- Cost Center
+- Department Allocation
+- Depreciation Allocation
+- Maintenance Cost
+- Production Overhead
+
+### 26.5 Budget Integration
+- CAPEX Budget
+- Budget Availability
+- Budget Commitment
+- Actual Cost
+- Budget Variance
+
+### 26.6 Tax Integration
+- Fiscal Asset Register
+- Fiscal Depreciation
+- Tax Base
+- Deferred Tax
+- Tax Reconciliation
+
+### 26.7 Financial Reporting Integration
+- Balance Sheet
+- Income Statement
+- Cash Flow
+- Fixed Asset Disclosure
+- Lease Disclosure
+- Financial Notes
+
+### 26.8 Integration Monitoring
+- API Connections
+- Integration Status
+- Error Logs
+- Retry Queue
+- Duplicate Detection
+- Reconciliation Status
+
+**Output:** Integrated Financial Data, GL Journal Interface, Integration Monitoring.
+
+---
+
+# DOMAIN 27 — REPORTING & DISCLOSURE
+
+### 27.1 Asset Reports
+- Fixed Asset Register
+- Asset Movement
+- Acquisition
+- Capitalization
+- CIP
+- Component Register
+- Depreciation
+- NBV
+- Transfer
+- Maintenance
+- Verification
+- Insurance
+- Impairment
+- Revaluation
+- Disposal
+
+### 27.2 Lease Reports
+- Contract Register
+- Lease Assessment
+- ROU Register
+- Lease Liability
+- Amortization Schedule
+- Lease Payments
+- Maturity Analysis
+- Modification
+- Remeasurement
+- Lease Disclosure
+
+### 27.3 Accounting Reports
+- PSAK Book
+- IFRS Book
+- Fiscal Book
+- Dual Book Reconciliation
+- Depreciation Reconciliation
+- Lease Reconciliation
+- Journal Register
+- GL Reconciliation
+
+### 27.4 Management Reports
+- Asset Portfolio
+- CAPEX
+- Maintenance
+- Asset Utilization
+- Asset Replacement
+- Lease Exposure
+- Asset Lifecycle Cost
+
+### 27.5 Disclosure Engine
+- Accounting Policy Disclosure
+- Asset Class Movement
+- Depreciation Disclosure
+- Impairment Disclosure
+- Revaluation Disclosure
+- Lease Maturity Disclosure
+- Lease Expense Disclosure
+
+### 27.6 Export Engine
+- PDF
+- XLSX
+- CSV
+- Scheduled Report
+- Report Templates
+- Report Versioning
+
+**Output:** Complete Asset & Lease Reporting Suite.
+
+---
+
+# DOMAIN 28 — WORKFLOW & APPROVAL MANAGEMENT
+
+### 28.1 Workflow Designer
+- Workflow Template
+- Workflow Steps
+- Workflow Conditions
+- Approval Levels
+- Company Scope
+- Effective Date
+
+### 28.2 Approval Matrix
+- Role-Based Approval
+- Amount-Based Approval
+- Department Approval
+- Company Approval
+- Escalation
+
+### 28.3 Maker-Checker
+- Requester
+- Reviewer
+- Approver
+- Posting Officer
+- Separation of Duties
+
+### 28.4 Workflow Monitoring
+- Pending
+- Approved
+- Rejected
+- Returned
+- Escalated
+- Overdue
+
+### 28.5 Workflow History
+- Approval Timestamp
+- Decision
+- Comments
+- Previous State
+- New State
+- User
+
+**Output:** Approval Dashboard, Workflow History, Approval Audit.
+
+---
+
+# DOMAIN 29 — ADMINISTRATION & CONFIGURATION
+
+### 29.1 User Management
+- User Register
+- User Profile
+- User Invitation
+- User Deactivation
+- Company Membership
+
+### 29.2 Role Management
+- Role Register
+- Permission Matrix
+- Module Access
+- Action Access
+- Data Scope
+
+### 29.3 System Configuration
+- General Settings
+- Currency
+- Date Format
+- Number Format
+- Language
+- Fiscal Year
+- Accounting Period
+
+### 29.4 Master Data Configuration
+- Asset Categories
+- Depreciation Methods
+- Accounting Policies
+- Lease Policies
+- Fiscal Policies
+- Journal Mapping
+
+### 29.5 Notification Management
+- Email Notifications
+- In-App Notifications
+- Contract Alerts
+- Depreciation Alerts
+- Maintenance Alerts
+- Approval Alerts
+
+### 29.6 Data Management
+- Bulk Import
+- Data Validation
+- Duplicate Detection
+- Data Migration
+- Data Export
+- Backup Monitoring
+
+**Output:** Enterprise Administration Center.
+
+---
+
+# DOMAIN 30 — DEVELOPMENT CONTROL & FEATURE REGISTRY
+
+**Domain ini wajib menjadi bagian aplikasi, bukan hanya dokumentasi development.**
+
+Tujuan: memastikan semua modul dan submodul dapat dipantau ketersediaan, implementasi, aktivasi, dan hasil pengujiannya.
+
+### 30.1 Module Registry
+- Module Code
+- Module Name
+- Domain
+- Description
+- Phase
+- Dependency
+- Criticality
+- Owner
+- Module Status
+
+### 30.2 Submodule Registry
+- Submodule Code
+- Parent Module
+- Submodule Name
+- Description
+- Required Features
+- Dependency
+- Acceptance Criteria
+- Status
+
+### 30.3 Feature Availability
+- UI Availability
+- Database Availability
+- API Availability
+- Business Logic Availability
+- Validation Availability
+- Workflow Availability
+- Security Availability
+- Integration Availability
+- Reporting Availability
+
+### 30.4 Activation Management
+- Feature Enabled
+- Feature Disabled
+- Configuration Ready
+- Permission Ready
+- Dependency Ready
+- Environment Ready
+
+### 30.5 Testing Registry
+- Unit Test
+- Integration Test
+- Accounting Test
+- Security Test
+- Regression Test
+- E2E Test
+- UAT
+
+### 30.6 Phase Management
+- Phase Register
+- Phase Objectives
+- Phase Features
+- Phase Dependencies
+- Phase Progress
+- Phase Acceptance Gate
+- Phase Approval
+
+### 30.7 Audit History
+- Audit Date
+- Auditor
+- Previous Status
+- New Status
+- Evidence
+- Findings
+- Remediation
+
+**Output:** Enterprise Development Control Dashboard.
+
+---
+
+# SECTION 4 — CORE ENGINE ARCHITECTURE
+
+Core engine harus menjadi shared services yang digunakan semua business modules.
+
+Jangan membuat calculation logic terpisah untuk masing-masing halaman.
+
+## CORE 01 — ACCOUNTING ENGINE
+
+Submodules:
+
+- Accounting Event Registry
+- Accounting Standard Resolver
+- Accounting Book Resolver
+- Accounting Policy Resolver
+- Account Mapping
+- Accounting Period Validation
+- Recognition Rules
+- Measurement Rules
+- Derecognition Rules
+- Accounting Treatment
+- Book Separation
+- Accounting Reconciliation
+
+## CORE 02 — CALCULATION ENGINE
+
+Submodules:
+
+- Decimal Arithmetic
+- Financial Formula Registry
+- Depreciation Calculator
+- Present Value Calculator
+- Lease Amortization Calculator
+- Interest Calculator
+- Impairment Calculator
+- Revaluation Calculator
+- Disposal Calculator
+- Allocation Calculator
+- Tax Difference Calculator
+- Forecast Calculator
+
+## CORE 03 — JOURNAL ENGINE
+
+Submodules:
+
+- Journal Template
+- Journal Mapping
+- Journal Generation
+- Journal Validation
+- Debit Credit Balancing
+- Journal Approval
+- Journal Posting
+- Journal Reversal
+- Duplicate Prevention
+- Idempotency
+- GL Export
+- Posting Audit
+
+## CORE 04 — DEPRECIATION ENGINE
+
+Submodules:
+
+- Method Resolver
+- Useful Life Resolver
+- Residual Value Resolver
+- Depreciation Convention
+- Period Proration
+- Component Calculation
+- Depreciation Schedule
+- Depreciation Recalculation
+- Prospective Estimate Adjustment
+- Book-Specific Depreciation
+- Depreciation Reconciliation
+
+## CORE 05 — LEASE ENGINE
+
+Submodules:
+
+- Lease Identification Rules
+- Lease Term Resolver
+- Payment Schedule Builder
+- Discount Rate Resolver
+- Initial Measurement
+- Present Value
+- Liability Amortization
+- ROU Measurement
+- ROU Depreciation
+- Lease Modification
+- Remeasurement
+- Termination
+- Disclosure Calculation
+
+## CORE 06 — VALUATION ENGINE
+
+Submodules:
+
+- Asset Cost Valuation
+- Carrying Amount
+- Fair Value
+- Recoverable Amount
+- Value in Use
+- Residual Value
+- Revaluation Adjustment
+- Disposal Valuation
+
+## CORE 07 — FISCAL ENGINE
+
+Submodules:
+
+- Fiscal Policy Resolver
+- Fiscal Classification
+- Tax Depreciation
+- Fiscal Book Measurement
+- Commercial-Fiscal Reconciliation
+- Temporary Difference
+- Permanent Difference
+- Deferred Tax Interface
+
+## CORE 08 — ALLOCATION ENGINE
+
+Submodules:
+
+- Cost Allocation
+- Component Allocation
+- Department Allocation
+- Cost Center Allocation
+- Profit Center Allocation
+- Project Allocation
+- Depreciation Allocation
+- Maintenance Allocation
+
+## CORE 09 — RECONCILIATION ENGINE
+
+Submodules:
+
+- Asset Register Reconciliation
+- Asset Book Reconciliation
+- Depreciation Reconciliation
+- Lease Liability Reconciliation
+- ROU Reconciliation
+- GL Reconciliation
+- AP Reconciliation
+- Fiscal Reconciliation
+- Intercompany Reconciliation
+
+## CORE 10 — WORKFLOW ENGINE
+
+Submodules:
+
+- Workflow Designer
+- Workflow State Machine
+- Approval Routing
+- Approval Matrix
+- Maker-Checker
+- Delegation
+- Escalation
+- Rejection
+- Resubmission
+- Workflow History
+
+## CORE 11 — AUTHORIZATION ENGINE
+
+Submodules:
+
+- Authentication
+- RBAC
+- Permission Resolver
+- Company Scope
+- Branch Scope
+- Department Scope
+- Record-Level Access
+- API Authorization
+- RLS Integration
+- Segregation of Duties
+
+## CORE 12 — AUDIT ENGINE
+
+Submodules:
+
+- User Activity
+- Data Change History
+- Before-After Snapshot
+- Accounting Event History
+- Journal Audit
+- Approval Audit
+- Configuration Audit
+- Integration Audit
+- Audit Export
+
+## CORE 13 — VALIDATION ENGINE
+
+Submodules:
+
+- Input Validation
+- Business Rule Validation
+- Accounting Validation
+- Database Validation
+- Workflow Validation
+- Permission Validation
+- Duplicate Validation
+- Financial Integrity Validation
+
+## CORE 14 — EVENT ENGINE
+
+Submodules:
+
+- Domain Events
+- Event Registry
+- Event Publishing
+- Event Processing
+- Retry Queue
+- Dead Letter Handling
+- Event Idempotency
+- Event Monitoring
+
+## CORE 15 — DOCUMENT ENGINE
+
+Submodules:
+
+- Document Upload
+- Document Classification
+- Document Versioning
+- Document Metadata
+- OCR Integration
+- Contract Extraction
+- Document Access Control
+- Document Retention
+
+## CORE 16 — NOTIFICATION ENGINE
+
+Submodules:
+
+- In-App Notification
+- Email Notification
+- Reminder
+- Approval Notification
+- Expiration Alert
+- Depreciation Alert
+- Payment Alert
+- Maintenance Alert
+
+## CORE 17 — REPORTING ENGINE
+
+Submodules:
+
+- Report Definition
+- Report Query
+- Report Parameters
+- Financial Formatting
+- Consolidation
+- PDF Export
+- Excel Export
+- CSV Export
+- Scheduled Reporting
+
+## CORE 18 — FEATURE REGISTRY ENGINE
+
+Submodules:
+
+- Module Registry
+- Submodule Registry
+- Feature Registry
+- Availability Resolver
+- Activation Resolver
+- Dependency Resolver
+- Test Registry
+- Phase Registry
+- Audit History
+- Completion Calculator
+
+## CORE 19 — INTEGRATION ENGINE
+
+Submodules:
+
+- API Connector
+- Webhook
+- Authentication
+- Mapping
+- Data Transformation
+- Retry
+- Idempotency
+- Error Logging
+- Reconciliation
+
+## CORE 20 — UTILITIES
+
+Submodules:
+
+- Currency
+- Exchange Rate
+- Date Utilities
+- Accounting Calendar
+- Decimal Utilities
+- Number Formatting
+- File Utilities
+- Search
+- Pagination
+- Error Handling
+- Logging
+- Caching
+- Configuration
+
+---
+
+# SECTION 5 — DATABASE ARCHITECTURE
+
+Gunakan Supabase PostgreSQL dengan logical schemas atau domain-based table organization yang konsisten.
+
+## 5.1 Organization Tables
+
+- organizations
+- companies
+- legal_entities
+- branches
+- departments
+- business_units
+- cost_centers
+- profit_centers
+- projects
+- locations
+- accounting_periods
+
+## 5.2 Asset Tables
+
+- asset_categories
+- asset_subcategories
+- assets
+- asset_identifications
+- asset_documents
+- asset_assignments
+- asset_locations
+- asset_status_history
+- asset_books
+- asset_book_measurements
+- asset_transfers
+
+## 5.3 Acquisition Tables
+
+- asset_requests
+- acquisitions
+- acquisition_lines
+- acquisition_cost_components
+- capitalization_assessments
+- capitalization_transactions
+- cip_projects
+- cip_cost_transactions
+
+## 5.4 Component Tables
+
+- asset_components
+- component_cost_allocations
+- component_books
+- component_replacements
+- component_disposals
+
+## 5.5 Depreciation Tables
+
+- depreciation_policies
+- depreciation_methods
+- depreciation_runs
+- depreciation_run_lines
+- depreciation_schedules
+- depreciation_adjustments
+
+## 5.6 Lease Tables
+
+- lease_contracts
+- lease_contract_versions
+- lease_documents
+- lease_identified_assets
+- lease_components
+- lease_assessments
+- lease_payment_terms
+- lease_discount_rates
+- lease_measurements
+- rou_assets
+- rou_asset_books
+- lease_liabilities
+- lease_liability_books
+- lease_amortization_schedules
+- lease_modifications
+- lease_remeasurements
+- lease_terminations
+
+## 5.7 Maintenance Tables
+
+- maintenance_plans
+- maintenance_requests
+- maintenance_work_orders
+- maintenance_costs
+- maintenance_parts
+- maintenance_inspections
+- asset_downtime_logs
+
+## 5.8 Impairment & Revaluation Tables
+
+- impairment_indicators
+- impairment_assessments
+- impairment_records
+- cgu_registers
+- cgu_asset_allocations
+- revaluation_assessments
+- revaluation_records
+
+## 5.9 Fiscal Tables
+
+- fiscal_policies
+- fiscal_asset_books
+- fiscal_depreciation_schedules
+- tax_base_measurements
+- deferred_tax_movements
+- fiscal_reconciliations
+
+## 5.10 Accounting Tables
+
+- accounting_books
+- accounting_policies
+- accounting_policy_versions
+- chart_of_accounts_mappings
+- accounting_events
+- journal_batches
+- journal_entries
+- journal_lines
+- posting_rules
+- reconciliation_runs
+
+## 5.11 Enterprise Control Tables
+
+- roles
+- permissions
+- role_permissions
+- organization_memberships
+- company_memberships
+- approval_workflows
+- approval_requests
+- approval_actions
+- audit_logs
+
+## 5.12 Feature Control Tables
+
+- module_registry
+- submodule_registry
+- feature_registry
+- feature_dependencies
+- feature_audit_history
+- feature_test_results
+- phase_registry
+- phase_feature_assignments
+- phase_gate_results
+- feature_flags
+
+## 5.13 AI Tables
+
+- ai_insights
+- ai_predictions
+- ai_model_runs
+- ai_evidence
+- ai_feedback
+- ai_recommendations
+
+## 5.14 Integration Tables
+
+- integration_configurations
+- integration_mappings
+- integration_events
+- integration_logs
+- integration_retry_queue
+- idempotency_records
+
+Database design rules:
+
+1. Gunakan UUID primary key.
+2. Gunakan NUMERIC untuk nilai keuangan.
+3. Gunakan foreign key.
+4. Terapkan unique constraints.
+5. Terapkan check constraints.
+6. Gunakan created_at, updated_at, created_by, updated_by.
+7. Pisahkan transaction data dari master data.
+8. Gunakan company_id pada data yang relevan.
+9. Gunakan accounting_book_id pada measurement yang relevan.
+10. Gunakan effective date untuk policy.
+11. Terapkan RLS.
+12. Jangan menghapus posted accounting transactions secara fisik.
+13. Simpan histori perubahan.
+14. Gunakan migrations yang versioned.
+15. Terapkan idempotency untuk transaksi dan posting.
+
+---
+
+# SECTION 6 — MODULE CHECKLIST & AVAILABILITY CONTROL
+
+Ini adalah bagian wajib yang harus benar-benar dibangun dan ditampilkan di dalam aplikasi.
+
+## 6.1 Status Classification
+
+Setiap modul dan submodul harus mempunyai status:
+
+| Status | Arti |
+|---|---|
+| NOT_AUDITED | Belum diaudit |
+| NOT_AVAILABLE | Belum tersedia |
+| EXISTING_INACTIVE | Sudah ada tetapi tidak aktif |
+| PARTIAL | Tersedia tetapi belum lengkap |
+| IMPLEMENTED_INACTIVE | Coding selesai tetapi belum diaktifkan |
+| ACTIVE_UNVERIFIED | Aktif tetapi belum teruji |
+| ACTIVE_VERIFIED | Aktif dan sudah lulus pengujian |
+| BLOCKED | Terhambat dependency |
+| FAILED | Gagal pengujian |
+| DEPRECATED | Sudah tidak digunakan |
+
+Jangan menggunakan satu status umum untuk menggantikan kondisi UI, database, API, business logic, security, dan testing.
+
+## 6.2 Feature Checklist Dimensions
+
+Setiap submodul wajib memiliki checklist berikut:
+
+| Dimension | Pertanyaan |
+|---|---|
+| UI | Apakah halaman dan komponen tersedia? |
+| Database | Apakah tabel dan relasi tersedia? |
+| Migration | Apakah migration diterapkan? |
+| API | Apakah endpoint tersedia dan bekerja? |
+| Logic | Apakah business logic berjalan? |
+| Calculation | Apakah formula benar jika relevan? |
+| Validation | Apakah business validation tersedia? |
+| Workflow | Apakah approval berjalan? |
+| Security | Apakah RBAC dan RLS berjalan? |
+| Integration | Apakah integrasi berfungsi jika dibutuhkan? |
+| Reporting | Apakah output laporan tersedia? |
+| Testing | Apakah unit, integration, dan E2E test lulus? |
+| Activation | Apakah fitur aktif di environment target? |
+| Documentation | Apakah dokumentasi tersedia? |
+
+Setiap dimensi menggunakan nilai:
+
+- PASS
+- FAIL
+- PARTIAL
+- NOT_TESTED
+- NOT_APPLICABLE
+
+## 6.3 Required Module Registry Structure
+
+Tabel `module_registry`:
+
+- id
+- module_code
+- module_name
+- domain
+- description
+- phase_number
+- criticality
+- module_status
+- owner
+- created_at
+- updated_at
+
+Tabel `submodule_registry`:
+
+- id
+- submodule_code
+- module_id
+- submodule_name
+- description
+- phase_number
+- criticality
+- dependency_status
+- overall_status
+
+Tabel `feature_registry`:
+
+- id
+- feature_code
+- submodule_id
+- feature_name
+- ui_status
+- database_status
+- migration_status
+- api_status
+- logic_status
+- calculation_status
+- validation_status
+- workflow_status
+- security_status
+- integration_status
+- reporting_status
+- testing_status
+- activation_status
+- documentation_status
+- overall_status
+- evidence_reference
+- last_audit_at
+
+Tabel `feature_audit_history`:
+
+- id
+- feature_id
+- audit_date
+- previous_status
+- new_status
+- findings
+- evidence
+- auditor_id
+- remediation
+
+Tabel `feature_test_results`:
+
+- id
+- feature_id
+- test_type
+- test_case
+- expected_result
+- actual_result
+- test_status
+- tested_at
+- tester_id
+- evidence
+
+Tabel `phase_registry`:
+
+- id
+- phase_code
+- phase_name
+- phase_status
+- total_modules
+- total_submodules
+- total_features
+- verified_features
+- blocked_features
+- completion_percentage
+- approval_status
+
+Tabel `phase_gate_results`:
+
+- id
+- phase_id
+- criterion
+- result
+- evidence
+- blocker
+- reviewer
+- reviewed_at
+
+## 6.4 Mandatory Development Control UI
+
+Buat menu:
+
+**Development Control Center**
+
+Submenu:
+
+1. Module Registry.
+2. Submodule Registry.
+3. Feature Availability.
+4. Feature Activation.
+5. Testing Status.
+6. Phase Progress.
+7. Dependency Map.
+8. Failed Features.
+9. Blocked Features.
+10. Audit History.
+11. Phase Gate Approval.
+
+### Dashboard KPI
+
+- Total Modules.
+- Total Submodules.
+- Total Features.
+- Available Features.
+- Active Features.
+- Verified Features.
+- Inactive Features.
+- Partial Features.
+- Failed Features.
+- Blocked Features.
+
+### Module Status Table
+
+| Module | Submodules | Available | Active | Verified | Failed | Status |
+|---|---:|---:|---:|---:|---:|---|
+| Asset Master | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic |
+| Acquisition | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic |
+| Depreciation | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic |
+| Lease Accounting | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic |
+| ROU Assets | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic |
+| Lease Liabilities | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic |
+| Fiscal Accounting | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic |
+| Integrations | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic |
+
+### Module Detail Page
+
+Ketika user memilih satu modul, tampilkan:
+
+- Module Description.
+- Business Objective.
+- Submodule List.
+- Feature List.
+- Database Status.
+- API Status.
+- UI Status.
+- Business Logic Status.
+- Calculation Status.
+- Workflow Status.
+- Security Status.
+- Integration Status.
+- Testing Status.
+- Activation Status.
+- Dependencies.
+- Open Issues.
+- Evidence.
+- Audit History.
+
+Tambahkan filter:
+- All.
+- Available.
+- Not Available.
+- Inactive.
+- Partial.
+- Active.
+- Verified.
+- Failed.
+- Blocked.
+
+## 6.5 Availability Calculation Rules
+
+Gunakan formula:
+
+Feature Completion Rate:
+
+Verified Features / Required Features × 100%.
+
+Module Completion Rate:
+
+Verified Features in Module / Required Features in Module × 100%.
+
+Phase Completion Rate:
+
+Verified Features in Phase / Required Features in Phase × 100%.
+
+Namun, persentase tidak otomatis menentukan kelulusan.
+
+Aturan kelulusan:
+
+- Semua critical features harus ACTIVE_VERIFIED.
+- Tidak ada critical accounting failure.
+- Tidak ada critical security failure.
+- Tidak ada unresolved data integrity issue.
+- Dependency kritis sudah selesai.
+- Phase gate disetujui reviewer.
+
+Jangan menghitung fitur NOT_APPLICABLE sebagai fitur gagal.
+
+Fitur yang tidak berlaku harus mempunyai alasan dan approval.
+
+## 6.6 Evidence-Based Status
+
+Status tidak boleh ditentukan berdasarkan klaim developer.
+
+Bukti harus dapat berupa:
+
+- Source file path.
+- Database migration ID.
+- Table name.
+- API route.
+- Test execution ID.
+- Test result.
+- Deployment environment.
+- Screenshot atau log.
+- Reviewer approval.
+
+Sistem harus menyimpan timestamp pemeriksaan.
+
+---
+
+# SECTION 7 — DEVELOPMENT PHASE MAPPING
+
+Gunakan pembagian fase berikut.
+
+| Phase | Fokus | Modul Utama |
+|---|---|---|
+| 0 | Discovery & Requirements | PRD, business rules, architecture |
+| 1 | Foundation | Core utilities, auth, database |
+| 2 | Organization & Security | Organization, RBAC, RLS |
+| 3 | Asset Foundation | Asset Master, Classification |
+| 4 | Acquisition & Capitalization | Acquisition, Capitalization, CIP |
+| 5 | Component & Depreciation | Component Accounting, Depreciation |
+| 6 | Accounting Books | PSAK, IFRS, Fiscal Book |
+| 7 | Asset Operations | Transfer, Maintenance, Verification, Insurance |
+| 8 | Asset Valuation | Revaluation, Impairment, Disposal |
+| 9 | Lease Contracts | Lease Contracts, Lease Assessment |
+| 10 | Lease Accounting | Lease Engine, ROU, Lease Liability, Modification |
+| 11 | Financial Integration | GL, AP, Procurement, Cost, Budget, Tax |
+| 12 | Reporting & Analytics | Reports, Dashboards, Analytics |
+| 13 | AI Intelligence | AI Analyst, Predictive Analytics |
+| 14 | Development Control & Final QA | Registry, UAT, regression, production |
+
+Development Control Center harus mulai dibuat sejak Phase 1 dan dikembangkan pada seluruh fase berikutnya. Phase 14 adalah penyempurnaan dan validasi akhirnya, bukan waktu pertama kali membuat fitur checklist.
+
+---
+
+# SECTION 8 — MASTER CODING EXECUTION INSTRUCTIONS
+
+Gunakan seluruh ketentuan berikut sebagai aturan permanen coding agent.
+
+## 8.1 Audit Before Implementation
+
+Sebelum mengubah kode:
+
+1. Scan repository.
+2. Identifikasi framework.
+3. Identifikasi folder modules.
+4. Identifikasi core services.
+5. Identifikasi database schema.
+6. Identifikasi migrations.
+7. Identifikasi API routes.
+8. Identifikasi authentication.
+9. Identifikasi RLS.
+10. Identifikasi existing tests.
+11. Identifikasi existing features.
+12. Cocokkan existing features dengan module registry.
+
+## 8.2 Feature Implementation Rules
+
+Untuk setiap submodul:
+
+1. Buat business specification.
+2. Buat UI.
+3. Buat database schema.
+4. Buat migration.
+5. Buat API.
+6. Buat service layer.
+7. Buat business logic.
+8. Buat validation.
+9. Buat workflow.
+10. Buat authorization.
+11. Buat audit trail.
+12. Buat reporting.
+13. Buat test cases.
+14. Lakukan activation.
+15. Verifikasi hasil.
+
+Tidak semua submodul memerlukan seluruh dimensi. Misalnya, submodul yang hanya merupakan konfigurasi tidak memerlukan calculation engine khusus. Gunakan NOT_APPLICABLE dengan alasan, bukan menganggapnya gagal.
+
+## 8.3 Accounting Rules
+
+- Semua nilai keuangan menggunakan decimal arithmetic.
+- Semua accounting books terpisah.
+- Semua policy mempunyai effective date.
+- Semua perhitungan dapat ditelusuri.
+- Semua jurnal harus balance.
+- Semua transaksi posted immutable.
+- Semua reversal harus mempunyai referensi transaksi asal.
+- Semua perubahan estimasi mempunyai histori.
+- Semua transaksi mempunyai source reference.
+- Tidak boleh ada duplicate posting.
+- Periode akuntansi harus divalidasi.
+
+## 8.4 Preserve Existing Functionality
+
+Jika coding agent menemukan fitur yang sudah ada:
+
+- Jangan membuat duplikat.
+- Jangan menghapus fungsi yang berjalan.
+- Jangan mengganti API tanpa analisis dampak.
+- Jangan mengubah schema secara destruktif.
+- Jangan mengubah accounting results tanpa regression tests.
+- Jangan mengubah interface integrasi tanpa compatibility check.
+
+## 8.5 Error Handling
+
+Jika ditemukan error:
+
+1. Catat error.
+2. Identifikasi root cause.
+3. Identifikasi fitur terdampak.
+4. Identifikasi dependency.
+5. Perbaiki.
+6. Jalankan test.
+7. Verifikasi tidak terjadi regression.
+8. Update feature registry.
+
+Jangan menyembunyikan error menggunakan dummy response.
+
+---
+
+# SECTION 9 — PHASE ACCEPTANCE & CHECKLIST
+
+Setiap fase wajib menghasilkan checklist seperti berikut:
+
+| Checklist | Status | Evidence |
+|---|---|---|
+| Module available | NOT_TESTED | - |
+| Submodules available | NOT_TESTED | - |
+| Database ready | NOT_TESTED | - |
+| API ready | NOT_TESTED | - |
+| UI ready | NOT_TESTED | - |
+| Business logic ready | NOT_TESTED | - |
+| Validation ready | NOT_TESTED | - |
+| Workflow ready | NOT_TESTED | - |
+| Authorization ready | NOT_TESTED | - |
+| Audit ready | NOT_TESTED | - |
+| Integration ready | NOT_TESTED | - |
+| Reporting ready | NOT_TESTED | - |
+| Unit testing passed | NOT_TESTED | - |
+| Integration testing passed | NOT_TESTED | - |
+| E2E testing passed | NOT_TESTED | - |
+| Feature activated | NOT_TESTED | - |
+| Final verification passed | NOT_TESTED | - |
+
+Status awal adalah NOT_TESTED. Coding agent harus mengubahnya hanya berdasarkan hasil audit dan pengujian aktual.
+
+### Phase Gate
+
+Setiap fase harus berakhir dengan salah satu status:
+
+- COMPLETE.
+- IN PROGRESS.
+- BLOCKED.
+- FAILED.
+- READY FOR REVIEW.
+
+Tidak boleh mengubah status menjadi COMPLETE hanya karena seluruh file telah dibuat.
+
+---
+
+# SECTION 10 — FINAL PRODUCT ACCEPTANCE
+
+Produk dinyatakan layak produksi apabila:
+
+### Business Coverage
+- Semua 30 domain telah diaudit.
+- Seluruh required submodules telah diimplementasikan.
+- Seluruh fitur kritis aktif.
+- Tidak ada modul utama yang hanya berupa mockup.
+
+### Accounting Accuracy
+- PSAK Book verified.
+- IFRS Book verified.
+- Fiscal Book verified.
+- Depreciation calculations verified.
+- Lease calculations verified.
+- Journal engine verified.
+- Reconciliation verified.
+
+### Enterprise Security
+- Multi-company isolation verified.
+- RBAC verified.
+- RLS verified.
+- Maker-checker verified.
+- Audit trail verified.
+- Sensitive API secured.
+
+### Technical Quality
+- Database integrity passed.
+- Migrations verified.
+- Unit tests passed.
+- Integration tests passed.
+- E2E tests passed.
+- Production build successful.
+- Deployment successful.
+
+### Development Governance
+- Module registry complete.
+- Submodule registry complete.
+- Feature registry complete.
+- Activation status complete.
+- Evidence recorded.
+- Phase gate approved.
+
+---
+
+# SECTION 11 — INITIAL CODING COMMAND
+
+Mulai development dengan urutan:
+
+**STEP 1 — REPOSITORY DISCOVERY**
+
+Audit repository aktual. Jangan langsung membuat coding.
+
+**STEP 2 — MODULE INVENTORY**
+
+Bandingkan seluruh 30 business domains dan 20 core engines dengan kondisi repository.
+
+**STEP 3 — FEATURE REGISTRY**
+
+Buat registry untuk seluruh modul, submodul, dan fitur.
+
+**STEP 4 — GAP ANALYSIS**
+
+Identifikasi:
+- Existing and Active.
+- Existing but Inactive.
+- Partially Implemented.
+- Not Available.
+- Failed.
+- Blocked.
+
+**STEP 5 — PHASE BACKLOG**
+
+Susun pekerjaan berdasarkan dependency.
+
+**STEP 6 — PHASE IMPLEMENTATION**
+
+Kerjakan hanya fase yang disetujui.
+
+**STEP 7 — PHASE VALIDATION**
+
+Jalankan unit test, integration test, accounting test, security test, dan E2E test sesuai kebutuhan.
+
+**STEP 8 — FEATURE ACTIVATION**
+
+Aktifkan hanya fitur yang telah memenuhi prasyarat.
+
+**STEP 9 — PHASE GATE**
+
+Hasilkan laporan lengkap dan rekomendasi kelanjutan.
+
+**STEP 10 — NEXT PHASE**
+
+Lanjutkan setelah persetujuan phase gate.
+
+---
+
+# FINAL DEVELOPMENT PRINCIPLE
+
+Bangun aplikasi sebagai sistem enterprise yang memiliki:
+
+1. Complete Asset Lifecycle Management.
+2. Complete Lease Lifecycle Management.
+3. PSAK + IFRS Dual Accounting Books.
+4. Fiscal Accounting.
+5. Multiple Depreciation Methods.
+6. Component Accounting.
+7. ROU Asset Management.
+8. Lease Liability Management.
+9. Centralized Accounting Engine.
+10. Centralized Calculation Engine.
+11. Centralized Journal Engine.
+12. Enterprise Workflow & Authorization.
+13. Financial Integrations.
+14. Advanced Reporting & Analytics.
+15. AI Intelligence & Predictive Analytics.
+16. Evidence-Based Feature Availability Control.
+
+**MANDATORY RULE:**
+
+Setiap modul dan submodul harus memiliki status ketersediaan, status implementasi, status aktivasi, status pengujian, dependency, dan evidence.
+
+Tidak boleh ada fitur yang dinyatakan tersedia, aktif, atau selesai tanpa bukti yang dapat diverifikasi.
+
+Prioritaskan accounting accuracy, database integrity, security, traceability, dan functional completeness di atas kecepatan membuat tampilan.
+
+**END OF ENTERPRISE FIXED ASSET & LEASE ACCOUNTING MASTER PROMPT.**
