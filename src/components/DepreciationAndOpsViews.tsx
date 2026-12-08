@@ -1,7 +1,22 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatCompactIDR, formatIDR } from '../lib/format.ts';
 import { useAuth } from './AuthGate.tsx';
-import { Play, ArrowRightLeft, Wrench, QrCode, Scale, Trash2, Shield, Landmark, Plus } from 'lucide-react';
+import { EChartBox, BASE_TOOLTIP_STYLE, TERMINAL_COLORS } from './EChartEngine.tsx';
+import {
+  Play,
+  ArrowRightLeft,
+  Wrench,
+  QrCode,
+  Scale,
+  Trash2,
+  Shield,
+  Landmark,
+  Plus,
+  Activity,
+  CheckCircle2,
+  AlertTriangle,
+  RefreshCw,
+} from 'lucide-react';
 
 export function DepreciationAndDualBookView({
   reconcileData,
@@ -367,14 +382,18 @@ export function DepreciationAndDualBookView({
 export function LifecycleOperationsView({
   operations,
   assets,
+  selectedCompanyId,
+  consolidated = true,
   onRefresh,
 }: {
   operations: any;
   assets: any[];
+  selectedCompanyId?: string;
+  consolidated?: boolean;
   onRefresh: () => Promise<void>;
 }) {
   const { apiFetch } = useAuth();
-  const [subTab, setSubTab] = useState<'TRANSFER' | 'MAINT' | 'VERIFY' | 'VALUATION' | 'DISPOSAL' | 'INSURANCE'>('TRANSFER');
+  const [subTab, setSubTab] = useState<'TRANSFER' | 'MAINT' | 'PREDICTIVE' | 'VERIFY' | 'VALUATION' | 'DISPOSAL' | 'INSURANCE'>('TRANSFER');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -388,8 +407,16 @@ export function LifecycleOperationsView({
 
   // Maintenance state
   const [maintDesc, setMaintDesc] = useState('');
+  const [maintVendor, setMaintVendor] = useState('PT Technical Services');
   const [maintCost, setMaintCost] = useState('5500000');
+  const [maintLabor, setMaintLabor] = useState('1500000');
+  const [maintDowntime, setMaintDowntime] = useState('4');
   const [maintType, setMaintType] = useState<'PREVENTIVE' | 'CORRECTIVE' | 'PREDICTIVE'>('PREVENTIVE');
+
+  // Predictive & Replacement Optimizer state
+  const [discountRatePct, setDiscountRatePct] = useState(10);
+  const [predictiveData, setPredictiveData] = useState<any | null>(null);
+  const [predictiveLoading, setPredictiveLoading] = useState(false);
 
   // Verification state
   const [actualLoc, setActualLoc] = useState('Cikarang Hall A - Bay 01');
@@ -406,6 +433,26 @@ export function LifecycleOperationsView({
 
   const currentAssetId = assetId || activeAssets[0]?.id || '';
 
+  const loadPredictive = useCallback(async () => {
+    setPredictiveLoading(true);
+    setError(null);
+    try {
+      const qs = `companyId=${encodeURIComponent(selectedCompanyId || '')}&consolidated=${Boolean(consolidated)}&discountRatePct=${discountRatePct}`;
+      const res = await apiFetch(`/api/intelligence/predictive-replacement?${qs}`);
+      setPredictiveData(res);
+    } catch (err: any) {
+      setError(err.message || 'Failed to compute predictive replacement analytics.');
+    } finally {
+      setPredictiveLoading(false);
+    }
+  }, [apiFetch, selectedCompanyId, consolidated, discountRatePct]);
+
+  useEffect(() => {
+    if (subTab === 'PREDICTIVE') {
+      loadPredictive();
+    }
+  }, [subTab, loadPredictive]);
+
   const submitAction = async (url: string, body: any) => {
     setBusy(true);
     setError(null);
@@ -419,6 +466,68 @@ export function LifecycleOperationsView({
     }
   };
 
+  const handleCompleteWo = async (woId: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/api/maintenance/${woId}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({ completedDate: new Date().toISOString().slice(0, 10) }),
+      });
+      await onRefresh();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const optimizerChartOption = useMemo(() => {
+    const top = (predictiveData?.items || []).slice(0, 10);
+    return {
+      tooltip: {
+        trigger: 'axis' as const,
+        axisPointer: { type: 'shadow' as const },
+        ...BASE_TOOLTIP_STYLE,
+      },
+      legend: {
+        bottom: 0,
+        textStyle: { color: TERMINAL_COLORS.textSecondary, fontSize: 11 },
+      },
+      grid: { top: 18, left: 60, right: 20, bottom: 38 },
+      xAxis: {
+        type: 'category' as const,
+        data: top.map((i: any) => i.assetCode),
+        axisLabel: { color: TERMINAL_COLORS.textMuted, fontSize: 10, fontFamily: 'JetBrains Mono, monospace' },
+      },
+      yAxis: {
+        type: 'value' as const,
+        splitLine: { lineStyle: { color: TERMINAL_COLORS.border, type: 'dashed' as const, opacity: 0.4 } },
+        axisLabel: {
+          color: TERMINAL_COLORS.textMuted,
+          fontSize: 10,
+          formatter: (v: number) => (Math.abs(v) >= 1e9 ? `${(v / 1e9).toFixed(1)}M` : `${Math.round(v / 1e6)}Jt`),
+        },
+      },
+      series: [
+        {
+          name: '5Y Keep TCO',
+          type: 'bar' as const,
+          barMaxWidth: 20,
+          data: top.map((i: any) => i.replacementAnalysis?.keepTco5Yr || 0),
+          itemStyle: { color: TERMINAL_COLORS.orange },
+        },
+        {
+          name: '5Y Replace TCO',
+          type: 'bar' as const,
+          barMaxWidth: 20,
+          data: top.map((i: any) => i.replacementAnalysis?.replaceTco5Yr || 0),
+          itemStyle: { color: TERMINAL_COLORS.cyan },
+        },
+      ],
+    };
+  }, [predictiveData]);
+
   return (
     <div className="space-y-6">
       {/* Sub-navigation */}
@@ -426,6 +535,7 @@ export function LifecycleOperationsView({
         {[
           { id: 'TRANSFER', label: 'Transfers', icon: ArrowRightLeft },
           { id: 'MAINT', label: 'Maintenance', icon: Wrench },
+          { id: 'PREDICTIVE', label: 'Predictive & Replacement', icon: Activity },
           { id: 'VERIFY', label: 'QR Verification', icon: QrCode },
           { id: 'VALUATION', label: 'Impairment & Reval', icon: Scale },
           { id: 'DISPOSAL', label: 'Disposal', icon: Trash2 },
@@ -447,7 +557,11 @@ export function LifecycleOperationsView({
         })}
       </div>
 
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && (
+        <div className="bg-red-950/40 border border-red-800/60 rounded-lg px-4 py-2.5 text-xs text-red-300">
+          {error}
+        </div>
+      )}
 
       {subTab === 'TRANSFER' && (
         <div className="space-y-4">
@@ -543,15 +657,15 @@ export function LifecycleOperationsView({
                 assetId: currentAssetId,
                 maintenanceType: maintType,
                 description: maintDesc,
-                vendorName: 'PT Technical Services',
+                vendorName: maintVendor,
                 partsCost: Number(maintCost),
-                laborCost: 1500000,
-                downtimeHours: 4,
+                laborCost: Number(maintLabor),
+                downtimeHours: Number(maintDowntime),
                 scheduledDate: new Date().toISOString().slice(0, 10),
               });
               setMaintDesc('');
             }}
-            className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-5 grid grid-cols-1 md:grid-cols-5 gap-3"
+            className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-5 grid grid-cols-1 md:grid-cols-4 gap-3"
           >
             <select
               value={currentAssetId}
@@ -581,19 +695,49 @@ export function LifecycleOperationsView({
               className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white"
             />
             <input
-              type="number"
-              value={maintCost}
-              onChange={(e) => setMaintCost(e.target.value)}
-              placeholder="Parts Cost"
-              className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white font-mono-num"
+              required
+              value={maintVendor}
+              onChange={(e) => setMaintVendor(e.target.value)}
+              placeholder="Vendor Name"
+              className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white"
             />
-            <button
-              disabled={busy}
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium cursor-pointer"
-            >
-              Create Work Order
-            </button>
+            <div>
+              <label className="text-[11px] text-slate-400">Parts Cost (IDR)</label>
+              <input
+                type="number"
+                value={maintCost}
+                onChange={(e) => setMaintCost(e.target.value)}
+                className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-400">Labor Cost (IDR)</label>
+              <input
+                type="number"
+                value={maintLabor}
+                onChange={(e) => setMaintLabor(e.target.value)}
+                className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-400">Downtime (Hours)</label>
+              <input
+                type="number"
+                step="0.5"
+                value={maintDowntime}
+                onChange={(e) => setMaintDowntime(e.target.value)}
+                className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white font-mono-num"
+              />
+            </div>
+            <div className="flex items-end">
+              <button
+                disabled={busy}
+                type="submit"
+                className="w-full px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium cursor-pointer"
+              >
+                Create Work Order
+              </button>
+            </div>
           </form>
 
           <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden">
@@ -605,6 +749,7 @@ export function LifecycleOperationsView({
                   <th className="py-3 px-4 text-right">Total Cost</th>
                   <th className="py-3 px-4 text-right">Downtime</th>
                   <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
@@ -614,7 +759,7 @@ export function LifecycleOperationsView({
                     <td className="py-3 px-4">
                       <p className="text-white">{m.description}</p>
                       <p className="text-[11px] text-slate-400">
-                        {m.maintenanceType} · {m.vendorName}
+                        {m.maintenanceType} · {m.vendorName} · Scheduled {m.scheduledDate}
                       </p>
                     </td>
                     <td className="py-3 px-4 font-mono-num text-right text-white">
@@ -623,12 +768,248 @@ export function LifecycleOperationsView({
                     <td className="py-3 px-4 font-mono-num text-right text-slate-300">
                       {m.downtimeHours}h
                     </td>
-                    <td className="py-3 px-4 text-amber-400">{m.status}</td>
+                    <td
+                      className={`py-3 px-4 font-medium ${
+                        m.status === 'COMPLETED' ? 'text-emerald-400' : 'text-amber-400'
+                      }`}
+                    >
+                      {m.status}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      {m.status === 'COMPLETED' ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-400">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> {m.completedDate || 'Closed'}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleCompleteWo(m.id)}
+                          className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] cursor-pointer"
+                        >
+                          Complete WO
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {subTab === 'PREDICTIVE' && (
+        <div className="space-y-6">
+          <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 className="font-display text-sm font-semibold text-white">
+                Predictive Maintenance &amp; Asset Replacement Optimizer (5-Year TCO / NPV / IRR)
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Deterministic MTBF/MTTR reliability model with explicit INSUFFICIENT_DATA guard (&lt; 2 work orders) and Keep vs Replace NPV comparison
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-xs">
+              <label className="text-slate-400">WACC Discount Rate:</label>
+              <select
+                value={discountRatePct}
+                onChange={(e) => setDiscountRatePct(Number(e.target.value))}
+                className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-white font-mono-num"
+              >
+                <option value={8}>8%</option>
+                <option value={10}>10%</option>
+                <option value={12}>12%</option>
+                <option value={15}>15%</option>
+              </select>
+              <button
+                type="button"
+                onClick={loadPredictive}
+                disabled={predictiveLoading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${predictiveLoading ? 'animate-spin' : ''}`} />
+                <span>Recalculate</span>
+              </button>
+            </div>
+          </div>
+
+          {predictiveData?.summary && (
+            <>
+              <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+                <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4">
+                  <p className="text-[11px] text-slate-400">Assets Analyzed</p>
+                  <p className="font-mono-num text-lg font-semibold text-white mt-1">
+                    {predictiveData.summary.totalAssetsAnalyzed}
+                  </p>
+                </div>
+                <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4">
+                  <p className="text-[11px] text-slate-400">Sufficient / Insufficient</p>
+                  <p className="font-mono-num text-lg font-semibold text-white mt-1">
+                    {predictiveData.summary.assetsWithSufficientHistory} /{' '}
+                    <span className="text-amber-400">{predictiveData.summary.assetsInsufficientData}</span>
+                  </p>
+                </div>
+                <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4">
+                  <p className="text-[11px] text-slate-400">Avg Availability</p>
+                  <p className="font-mono-num text-lg font-semibold text-emerald-400 mt-1">
+                    {predictiveData.summary.avgAvailabilityPct !== null
+                      ? `${predictiveData.summary.avgAvailabilityPct}%`
+                      : 'INSUFFICIENT_DATA'}
+                  </p>
+                </div>
+                <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4">
+                  <p className="text-[11px] text-slate-400">Avg MTBF</p>
+                  <p className="font-mono-num text-lg font-semibold text-white mt-1">
+                    {predictiveData.summary.avgMtbfHours !== null
+                      ? `${predictiveData.summary.avgMtbfHours} h`
+                      : 'N/A'}
+                  </p>
+                </div>
+                <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4">
+                  <p className="text-[11px] text-slate-400">Replace / Dispose Flag</p>
+                  <p className="font-mono-num text-lg font-semibold text-amber-400 mt-1">
+                    {predictiveData.summary.replacementCandidatesCount}
+                  </p>
+                </div>
+                <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4">
+                  <p className="text-[11px] text-slate-400">Est. NPV Advantage</p>
+                  <p className="font-mono-num text-lg font-semibold text-cyan-400 mt-1">
+                    {formatCompactIDR(predictiveData.summary.totalEstimatedNpvAdvantage)}
+                  </p>
+                </div>
+              </div>
+
+              {predictiveData.summary.assetsInsufficientData > 0 && (
+                <div className="bg-amber-950/30 border border-amber-700/40 rounded-xl p-4 flex items-start gap-2.5 text-xs text-amber-200">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <span>
+                    {predictiveData.summary.assetsInsufficientData} aset berstatus INSUFFICIENT_DATA karena memiliki kurang dari 2 catatan work order historis. Sistem tidak memfabrikasi angka MTBF/MTTR tanpa bukti work order nyata.
+                  </span>
+                </div>
+              )}
+
+              {(predictiveData.items || []).length > 0 && (
+                <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-5 space-y-2">
+                  <h4 className="font-display text-xs font-semibold text-white">
+                    5-Year TCO Comparison: Keep Existing vs Replace Asset (Top 10 Priority)
+                  </h4>
+                  <EChartBox
+                    option={optimizerChartOption as any}
+                    height={250}
+                    hasData={(predictiveData.items || []).length > 0}
+                    exportFileName="replacement_tco_comparison"
+                  />
+                </div>
+              )}
+
+              <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-950/60 text-slate-400 border-b border-slate-800">
+                      <tr>
+                        <th className="py-3 px-4">Asset</th>
+                        <th className="py-3 px-4">Reliability (MTBF / Avail)</th>
+                        <th className="py-3 px-4">Fail Prob / Next Maint</th>
+                        <th className="py-3 px-4 text-right">5Y Keep TCO</th>
+                        <th className="py-3 px-4 text-right">5Y Replace TCO</th>
+                        <th className="py-3 px-4 text-right">NPV Adv / IRR</th>
+                        <th className="py-3 px-4">Recommendation</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {(predictiveData.items || []).map((item: any) => {
+                        const act = item.replacementAnalysis.recommendedAction;
+                        return (
+                          <tr key={item.assetId} className="align-top">
+                            <td className="py-3 px-4">
+                              <p className="font-mono-num text-blue-400">{item.assetCode}</p>
+                              <p className="font-medium text-white">{item.assetName}</p>
+                              <p className="text-[11px] text-slate-400">
+                                NBV {formatCompactIDR(item.netBookValue)} · Rem. Life {item.remainingUsefulLifeMonths}m · WOs {item.workOrderCount}
+                              </p>
+                            </td>
+                            <td className="py-3 px-4">
+                              {item.dataSufficiency === 'READY' ? (
+                                <div className="font-mono-num">
+                                  <p className="text-white">{item.mtbfHours}h MTBF / {item.mttrHours}h MTTR</p>
+                                  <p className="text-emerald-400">{item.availabilityPct}% Availability</p>
+                                </div>
+                              ) : (
+                                <span className="text-amber-400 font-medium">INSUFFICIENT_DATA</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 font-mono-num">
+                              {item.failureProbabilityPct !== null ? (
+                                <>
+                                  <p
+                                    className={
+                                      item.failureProbabilityPct >= 75
+                                        ? 'text-red-400'
+                                        : item.failureProbabilityPct >= 55
+                                          ? 'text-amber-400'
+                                          : 'text-slate-200'
+                                    }
+                                  >
+                                    {item.failureProbabilityPct}% ({item.riskLevel})
+                                  </p>
+                                  <p className="text-[11px] text-slate-400">{item.predictedNextMaintenanceDate}</p>
+                                </>
+                              ) : (
+                                <span className="text-slate-500">Need ≥ 2 WOs</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 font-mono-num text-right text-slate-200">
+                              {formatCompactIDR(item.replacementAnalysis.keepTco5Yr)}
+                            </td>
+                            <td className="py-3 px-4 font-mono-num text-right text-cyan-300">
+                              {formatCompactIDR(item.replacementAnalysis.replaceTco5Yr)}
+                            </td>
+                            <td className="py-3 px-4 font-mono-num text-right">
+                              <p
+                                className={
+                                  item.replacementAnalysis.npvAdvantage >= 0 ? 'text-emerald-400' : 'text-slate-400'
+                                }
+                              >
+                                {formatCompactIDR(item.replacementAnalysis.npvAdvantage)}
+                              </p>
+                              <p className="text-[11px] text-slate-400">
+                                {item.replacementAnalysis.irrPct !== null ? `IRR ${item.replacementAnalysis.irrPct}%` : 'IRR N/A'}
+                                {item.replacementAnalysis.paybackMonths ? ` · ${item.replacementAnalysis.paybackMonths}m` : ''}
+                              </p>
+                            </td>
+                            <td className="py-3 px-4 max-w-xs">
+                              <p
+                                className={`font-semibold ${
+                                  act === 'REPLACE' || act === 'DISPOSE'
+                                    ? 'text-red-400'
+                                    : act === 'REFURBISH' || act === 'REPAIR'
+                                      ? 'text-amber-400'
+                                      : 'text-emerald-400'
+                                }`}
+                              >
+                                {act}
+                              </p>
+                              <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                                {item.replacementAnalysis.rationale}
+                              </p>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {(predictiveData.items || []).length === 0 && (
+                        <tr>
+                          <td colSpan={7} className="py-8 text-center text-slate-500">
+                            No active assets found in selected scope.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 

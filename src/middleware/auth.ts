@@ -3,6 +3,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { getOrCreateUser } from '../db/users.ts';
 import { db } from '../db/index.ts';
 import { companyMemberships, companies, users } from '../db/schema.ts';
+import { normalizeRole, hasPermission, type RbacPermission } from '../services/rbac-engine.ts';
 
 export interface AuthUserRecord {
   id: string;
@@ -17,6 +18,10 @@ export interface AuthRequest extends Request {
 }
 
 let cachedWorkspaceUser: AuthUserRecord | null = null;
+
+export function invalidateCachedWorkspaceUser() {
+  cachedWorkspaceUser = null;
+}
 
 async function resolveDefaultWorkspaceUser(): Promise<AuthUserRecord> {
   if (cachedWorkspaceUser) {
@@ -54,7 +59,8 @@ export const requireAuth = async (
 
 export async function verifyCompanyAccess(
   userId: string,
-  companyId: string
+  companyId: string,
+  activeOperatorRole?: string
 ): Promise<{ allowed: boolean; role: string; company?: typeof companies.$inferSelect }> {
   const membership = await db
     .select()
@@ -72,11 +78,18 @@ export async function verifyCompanyAccess(
     return { allowed: false, role: 'NONE' };
   }
 
+  const userRows = await db
+    .select({ role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const operatorRole = normalizeRole(activeOperatorRole || userRows[0]?.role);
+
   if (membership[0]) {
-    return { allowed: true, role: membership[0].role, company: companyRows[0] };
+    return { allowed: true, role: operatorRole, company: companyRows[0] };
   }
 
-  // Check if user is Holding Admin / CFO on the parent holding company
+  // Check if user has Holding Admin / Finance Director / Controller / Auditor membership on parent holding company
   if (companyRows[0].parentCompanyId) {
     const parentMembership = await db
       .select()
@@ -91,13 +104,41 @@ export async function verifyCompanyAccess(
 
     if (
       parentMembership[0] &&
-      ['SUPER_ADMIN', 'HOLDING_ADMIN', 'CFO', 'CONTROLLER', 'INTERNAL_AUDITOR'].includes(
-        parentMembership[0].role
-      )
+      [
+        'SUPER_ADMIN',
+        'HOLDING_ADMIN',
+        'ORGANIZATION_ADMIN',
+        'CFO',
+        'FINANCE_DIRECTOR',
+        'FINANCE_MANAGER',
+        'CONTROLLER',
+        'FINANCIAL_CONTROLLER',
+        'INTERNAL_AUDITOR',
+        'AUDITOR',
+        'READ_ONLY_EXECUTIVE',
+      ].includes(parentMembership[0].role)
     ) {
-      return { allowed: true, role: parentMembership[0].role, company: companyRows[0] };
+      return { allowed: true, role: operatorRole, company: companyRows[0] };
     }
   }
 
   return { allowed: false, role: 'NONE' };
+}
+
+export function enforcePermission(
+  role: string | undefined,
+  permission: RbacPermission,
+  res: Response
+): boolean {
+  const normalized = normalizeRole(role);
+  if (!hasPermission(normalized, permission)) {
+    res.status(403).json({
+      error: `Access denied for role ${normalized}: missing permission ${permission}.`,
+      code: 'RBAC_FORBIDDEN',
+      role: normalized,
+      requiredPermission: permission,
+    });
+    return false;
+  }
+  return true;
 }

@@ -32,6 +32,14 @@ import {
   Menu,
   X,
   RefreshCw,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Sun,
+  Moon,
+  Search,
+  Bell,
+  Calendar,
+  Shield,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -57,8 +65,31 @@ function EnterpriseWorkspace() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const hasAutoRoutedRef = useRef(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    if (typeof window !== 'undefined' && localStorage.getItem('valora_theme') === 'light') {
+      return 'light';
+    }
+    return 'dark';
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem('valora_theme', theme);
+    } catch {
+      // ignore storage failure
+    }
+  }, [theme]);
+
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [reportingPeriod, setReportingPeriod] = useState('2026-12');
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const [bootstrap, setBootstrap] = useState<any | null>(null);
+  const [governanceOverview, setGovernanceOverview] = useState<any | null>(null);
+  const [roleSwitching, setRoleSwitching] = useState(false);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('');
   const [consolidated, setConsolidated] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -78,8 +109,16 @@ function EnterpriseWorkspace() {
   const [registryData, setRegistryData] = useState<any | null>(null);
 
   const loadBootstrap = useCallback(async () => {
-    const boot = await apiFetch('/api/workspace/bootstrap');
+    const [boot, gov] = await Promise.all([
+      apiFetch('/api/workspace/bootstrap'),
+      apiFetch('/api/governance/overview').catch(() => null),
+    ]);
     setBootstrap(boot);
+    if (gov) setGovernanceOverview(gov);
+    if (boot.periods?.length > 0 && !boot.periods.some((p: any) => p.periodCode === reportingPeriod)) {
+      const openP = boot.periods.find((p: any) => p.status === 'OPEN');
+      if (openP?.periodCode) setReportingPeriod(openP.periodCode);
+    }
     const defaultComp =
       boot.companies?.find((c: any) => !c.isHolding) || boot.companies?.[0];
     const currentValid = boot.companies?.find((c: any) => c.id === selectedCompanyId);
@@ -93,7 +132,7 @@ function EnterpriseWorkspace() {
       compId: selectedCompanyId || defaultComp?.id || '',
       isConsolidated: currentValid ? Boolean(currentValid.isHolding) : consolidated,
     };
-  }, [apiFetch, selectedCompanyId, consolidated]);
+  }, [apiFetch, selectedCompanyId, consolidated, reportingPeriod]);
 
   const loadScopedData = useCallback(
     async (compId: string, isConsolidated: boolean) => {
@@ -206,6 +245,22 @@ function EnterpriseWorkspace() {
     }
   };
 
+  const handleRoleSwitch = async (nextRole: string) => {
+    setRoleSwitching(true);
+    setError(null);
+    try {
+      await apiFetch('/api/governance/active-role', {
+        method: 'POST',
+        body: JSON.stringify({ role: nextRole }),
+      });
+      await refreshAll();
+    } catch (err: any) {
+      setError(err.message || 'Failed to switch active governance role.');
+    } finally {
+      setRoleSwitching(false);
+    }
+  };
+
   const currentCompany = bootstrap?.companies?.find((c: any) => c.id === selectedCompanyId);
   const currentOrg = bootstrap?.organizations?.find(
     (o: any) => o.id === currentCompany?.organizationId
@@ -215,60 +270,139 @@ function EnterpriseWorkspace() {
   );
   const currentNav = NAV_ITEMS.find((n) => n.id === activeTab);
 
+  const periodOptions = Array.from(
+    new Set([
+      ...(bootstrap?.periods || []).map((p: any) => p.periodCode),
+      '2026-12',
+      '2026-11',
+      '2026-10',
+      '2027-01',
+    ])
+  ).sort();
+
+  const availableRoles: string[] = governanceOverview?.roles?.map((r: any) => r.role) || [
+    'FINANCE_DIRECTOR',
+    'GROUP_CONTROLLER',
+    'SENIOR_ACCOUNTANT',
+    'JUNIOR_ACCOUNTANT',
+    'LEASE_MANAGER',
+    'ASSET_CUSTODIAN',
+    'TAX_SPECIALIST',
+    'INTERNAL_AUDITOR',
+    'EXTERNAL_AUDITOR',
+    'READ_ONLY_EXECUTIVE',
+  ];
+  const activeRole = governanceOverview?.activeRole || bootstrap?.user?.role || 'FINANCE_DIRECTOR';
+
+  const pendingApprovals = (ledger?.approvals || []).filter((a: any) => a.status === 'PENDING');
+  const pendingInsights = (insights || []).filter((i: any) => i.humanApprovalStatus === 'PENDING_REVIEW');
+  const totalNotifications = pendingApprovals.length + pendingInsights.length;
+
   return (
     <div className="min-h-screen bg-[#080B10] text-[#F1F5F9] flex">
       {/* Enterprise Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#0D1118] border-r border-[#273342] flex flex-col justify-between transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 ${
+          sidebarCollapsed ? 'lg:w-16 w-64' : 'w-64'
+        } bg-[#0D1118] border-r border-[#273342] flex flex-col justify-between transition-all duration-150 lg:static lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div>
-          <div className="h-14 px-5 border-b border-[#273342] flex items-center justify-between">
-            <span className="font-display text-base font-bold tracking-tight text-[#F1F5F9] whitespace-nowrap">
-              Valora Ledger
-            </span>
-            <button
-              onClick={() => setMobileMenuOpen(false)}
-              className="lg:hidden text-[#A5B1C2] hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+        <div className="overflow-y-auto">
+          <div className="h-14 px-3.5 border-b border-[#273342] flex items-center justify-between gap-2">
+            {!sidebarCollapsed && (
+              <span className="font-display text-base font-bold tracking-tight text-[#F1F5F9] whitespace-nowrap truncate">
+                Valora Ledger
+              </span>
+            )}
+            <div className="flex items-center gap-1 ml-auto">
+              <button
+                type="button"
+                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                onClick={() => setSidebarCollapsed((v) => !v)}
+                className="hidden lg:inline-flex p-1.5 rounded-md text-[#A5B1C2] hover:text-[#F1F5F9] hover:bg-[#182230] cursor-pointer"
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen className="w-4 h-4" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="lg:hidden text-[#A5B1C2] hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          <nav className="p-3 space-y-1">
+          <nav className="p-2.5 space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
+                  type="button"
+                  title={item.label}
                   onClick={() => {
                     setActiveTab(item.id);
                     setMobileMenuOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`w-full flex items-center ${
+                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3'
+                  } py-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                     active
                       ? 'bg-[#398BFF] text-white'
                       : 'text-[#A5B1C2] hover:text-[#F1F5F9] hover:bg-[#182230]'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className={`truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+                    {item.label}
+                  </span>
                 </button>
               );
             })}
           </nav>
         </div>
 
-        <div className="p-4 border-t border-[#273342]">
-          <div className="text-xs">
+        <div className="p-3 border-t border-[#273342] space-y-2">
+          {!sidebarCollapsed && (
+            <div className="space-y-1">
+              <label className="text-[10px] uppercase tracking-wider text-[#718096] flex items-center gap-1 font-semibold">
+                <Shield className="w-3 h-3 text-[#398BFF]" /> Active Governance Role
+              </label>
+              <select
+                aria-label="Active Governance Role"
+                value={activeRole}
+                disabled={roleSwitching}
+                onChange={(e) => handleRoleSwitch(e.target.value)}
+                className="w-full bg-[#121923] border border-[#273342] rounded-md px-2 py-1 text-[11px] text-[#F1F5F9]"
+              >
+                {availableRoles.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className={`text-xs ${sidebarCollapsed ? 'lg:text-center' : ''}`}>
             <p className="text-[#F1F5F9] font-medium truncate">
-              {bootstrap?.user?.displayName || firebaseUser.displayName}
+              {sidebarCollapsed
+                ? (bootstrap?.user?.displayName || firebaseUser.displayName || 'VL').slice(0, 2)
+                : bootstrap?.user?.displayName || firebaseUser.displayName}
             </p>
-            <p className="text-[11px] text-[#718096] truncate">
-              {bootstrap?.user?.email || firebaseUser.email}
-            </p>
+            {!sidebarCollapsed && (
+              <p className="text-[11px] text-[#718096] truncate">
+                {bootstrap?.user?.email || firebaseUser.email}
+              </p>
+            )}
           </div>
         </div>
       </aside>
@@ -276,30 +410,67 @@ function EnterpriseWorkspace() {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar Contract */}
-        <header className="h-14 px-4 md:px-6 border-b border-[#273342] bg-[#0D1118]/95 flex items-center justify-between gap-4 sticky top-0 z-30">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="h-14 px-3 md:px-5 border-b border-[#273342] bg-[#0D1118]/95 flex items-center justify-between gap-2.5 sticky top-0 z-30">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
+              type="button"
               aria-label="Open navigation menu"
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden p-2 rounded-lg bg-[#121923] border border-[#273342] text-[#A5B1C2] cursor-pointer"
             >
               <Menu className="w-4 h-4" />
             </button>
-            <div className="text-xs text-[#718096] truncate">
+            <div className="text-xs text-[#718096] truncate hidden xl:block">
               <span className="text-[#A5B1C2] font-medium">
                 {currentCompany?.name || 'Loading...'}
               </span>
               <span className="mx-2">/</span>
               <span className="text-[#F1F5F9] font-semibold">{currentNav?.label}</span>
             </div>
+
+            {/* Global Search */}
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-[#718096] absolute left-2.5 pointer-events-none" />
+              <input
+                type="search"
+                aria-label="Global asset and ledger search"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && globalSearch.trim()) {
+                    setActiveTab('assets');
+                  }
+                }}
+                placeholder="Search asset code, name, location..."
+                className="bg-[#121923] border border-[#273342] rounded-lg pl-8 pr-3 py-1.5 text-xs text-[#F1F5F9] w-36 sm:w-52 md:w-64 focus:outline-none focus:border-[#398BFF]"
+              />
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Period Selector */}
+            <div className="hidden md:flex items-center gap-1 bg-[#121923] border border-[#273342] rounded-lg px-2 py-1">
+              <Calendar className="w-3.5 h-3.5 text-[#718096]" />
+              <select
+                aria-label="Reporting period"
+                value={reportingPeriod}
+                onChange={(e) => setReportingPeriod(e.target.value)}
+                className="bg-transparent text-xs text-[#F1F5F9] font-mono-num focus:outline-none"
+              >
+                {periodOptions.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Company Selector */}
             <select
               aria-label="Active subsidiary or holding company"
               value={selectedCompanyId}
               onChange={(e) => handleCompanyChange(e.target.value)}
-              className="bg-[#121923] border border-[#273342] rounded-lg px-3 py-1.5 text-xs text-[#F1F5F9] max-w-[240px]"
+              className="bg-[#121923] border border-[#273342] rounded-lg px-2.5 py-1.5 text-xs text-[#F1F5F9] max-w-[160px] sm:max-w-[220px]"
             >
               {(bootstrap?.companies || []).map((c: any) => (
                 <option key={c.id} value={c.id}>
@@ -308,9 +479,99 @@ function EnterpriseWorkspace() {
               ))}
             </select>
 
+            {/* Notifications / Pending Approvals Popover */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Pending approvals and alerts"
+                title="Pending approvals & briefings"
+                onClick={() => setNotificationsOpen((v) => !v)}
+                className="relative p-1.5 rounded-lg bg-[#121923] hover:bg-[#182230] border border-[#273342] text-[#A5B1C2] hover:text-[#F1F5F9] cursor-pointer"
+              >
+                <Bell className="w-4 h-4" />
+                {totalNotifications > 0 && (
+                  <span className="absolute -top-1 -right-1 px-1 min-w-[16px] h-4 rounded-md bg-amber-600 text-[10px] font-bold text-white flex items-center justify-center">
+                    {totalNotifications}
+                  </span>
+                )}
+              </button>
+              {notificationsOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-[#121923] border border-[#273342] rounded-xl shadow-2xl p-3 z-50 space-y-2.5">
+                  <div className="flex items-center justify-between border-b border-[#273342] pb-2">
+                    <span className="text-xs font-semibold text-[#F1F5F9]">
+                      Governance Queue ({totalNotifications})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setNotificationsOpen(false)}
+                      className="text-[#718096] hover:text-[#F1F5F9] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  {totalNotifications === 0 ? (
+                    <p className="text-xs text-[#718096] py-2">
+                      No pending Maker-Checker approvals or AI briefings awaiting review.
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-64 overflow-y-auto">
+                      {pendingApprovals.slice(0, 4).map((a: any) => (
+                        <button
+                          key={a.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('capex');
+                            setNotificationsOpen(false);
+                          }}
+                          className="w-full text-left p-2 rounded-lg bg-[#182230] border border-[#273342] hover:border-[#398BFF] text-xs cursor-pointer"
+                        >
+                          <div className="font-semibold text-[#F1F5F9]">
+                            Approval: {a.actionType}
+                          </div>
+                          <div className="text-[11px] text-[#718096] truncate">
+                            Requested by {a.requestedBy}
+                          </div>
+                        </button>
+                      ))}
+                      {pendingInsights.slice(0, 4).map((i: any) => (
+                        <button
+                          key={i.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('ai');
+                            setNotificationsOpen(false);
+                          }}
+                          className="w-full text-left p-2 rounded-lg bg-[#182230] border border-[#273342] hover:border-[#398BFF] text-xs cursor-pointer"
+                        >
+                          <div className="font-semibold text-[#F1F5F9]">
+                            AI Review: {i.moduleName}
+                          </div>
+                          <div className="text-[11px] text-[#718096] truncate">
+                            {i.headline || 'Executive intelligence pending approval'}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Light / Dark Theme Toggle */}
             <button
+              type="button"
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Light Mode' : 'Dark Terminal Mode'}
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              className="p-1.5 rounded-lg bg-[#121923] hover:bg-[#182230] border border-[#273342] text-[#A5B1C2] hover:text-[#F1F5F9] cursor-pointer"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
               onClick={refreshAll}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#121923] hover:bg-[#182230] border border-[#273342] text-xs text-[#F1F5F9] cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#121923] hover:bg-[#182230] border border-[#273342] text-xs text-[#F1F5F9] cursor-pointer whitespace-nowrap"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
@@ -354,6 +615,10 @@ function EnterpriseWorkspace() {
           )}
           {activeTab === 'simulations' && (
             <SimulationView
+              selectedCompanyId={selectedCompanyId}
+              consolidated={consolidated}
+              companyName={currentCompany?.name || 'Enterprise Group'}
+              userEmail={firebaseUser?.email || 'controller'}
               onSwitchToCompany={handleSwitchFromSimulation}
               onRefreshWorkspace={refreshAll}
             />
@@ -370,6 +635,7 @@ function EnterpriseWorkspace() {
               assets={assets}
               categories={bootstrap?.categories || []}
               selectedCompanyId={selectedCompanyId}
+              globalSearch={globalSearch}
               onRefresh={refreshAll}
             />
           )}
@@ -393,6 +659,8 @@ function EnterpriseWorkspace() {
             <LifecycleOperationsView
               operations={operations}
               assets={assets}
+              selectedCompanyId={selectedCompanyId}
+              consolidated={consolidated}
               onRefresh={refreshAll}
             />
           )}
@@ -408,6 +676,9 @@ function EnterpriseWorkspace() {
               capex={capex}
               ledger={ledger}
               selectedCompanyId={selectedCompanyId}
+              consolidated={consolidated}
+              companyName={currentCompany?.name || 'Enterprise Group'}
+              userEmail={firebaseUser?.email || 'controller'}
               onRefresh={refreshAll}
             />
           )}
@@ -415,12 +686,18 @@ function EnterpriseWorkspace() {
             <AiIntelligenceView
               insights={insights}
               selectedCompanyId={selectedCompanyId}
+              consolidated={consolidated}
+              reportingPeriod={reportingPeriod}
+              assets={assets}
               onRefresh={refreshAll}
             />
           )}
           {activeTab === 'reports' && (
             <ReportsAndAuditGateView
               companyName={currentCompany?.name || 'Enterprise Group'}
+              selectedCompanyId={selectedCompanyId}
+              consolidated={consolidated}
+              reportingPeriod={reportingPeriod}
               userEmail={firebaseUser?.email || 'controller'}
               assets={assets}
               leases={leases}

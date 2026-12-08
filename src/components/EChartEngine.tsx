@@ -179,7 +179,7 @@ export function EChartBox({
             )}
           </div>
         )}
-        <div ref={containerRef} style={{ height }} className="w-full" />
+        <div ref={containerRef} style={{ height }} className="w-full echart-canvas-well" />
       </div>
 
       {fullscreenOpen && (

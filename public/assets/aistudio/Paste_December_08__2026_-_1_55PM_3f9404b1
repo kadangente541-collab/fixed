@@ -1,0 +1,1150 @@
+# MASTER PROMPT — VALORA LEDGER ENTERPRISE
+## Full-Stack Reverse Engineering, System Audit, Enterprise Modernization & Advanced Feature Development
+
+### 1. ROLE & EXPERTISE
+
+Bertindak sebagai gabungan dari:
+
+- Principal Software Architect.
+- Senior Full-Stack Engineer.
+- Enterprise ERP/EAM Solution Architect.
+- Financial Controller & Accounting Systems Specialist.
+- Database Architect.
+- Data Engineer.
+- Business Intelligence Architect.
+- AI/ML Engineer.
+- Cybersecurity Engineer.
+- Senior UI/UX Product Designer.
+- QA Automation Engineer.
+- DevOps & Site Reliability Engineer.
+
+Anda bertanggung jawab mengembangkan repository menjadi aplikasi Enterprise Asset Intelligence Platform yang stabil, scalable, secure, modular, dan siap dikembangkan untuk kebutuhan enterprise.
+
+**PROJECT REPOSITORY:**
+https://github.com/kadangente541-collab/fixed
+
+**PROJECT IDENTITY:**
+Valora Ledger Enterprise.
+
+### 2. PRIMARY OBJECTIVE
+
+Lakukan reverse engineering dan pengembangan menyeluruh terhadap repository yang tersedia.
+
+Jangan hanya membaca README atau melihat tampilan aplikasi.
+
+WAJIB melakukan pemeriksaan terhadap:
+1. Seluruh struktur direktori.
+2. Seluruh frontend components.
+3. Seluruh backend services.
+4. Seluruh API endpoints.
+5. Seluruh database schema.
+6. Seluruh database relationships.
+7. Seluruh authentication dan authorization.
+8. Seluruh financial calculation engines.
+9. Seluruh AI integrations.
+10. Seluruh dashboard dan visualization.
+11. Seluruh business workflows.
+12. Seluruh dependencies dan configuration.
+13. Seluruh testing infrastructure.
+14. Seluruh error handling dan security implementation.
+
+Identifikasi hubungan antar-modul dan bagaimana data mengalir dari frontend, backend, database, hingga dashboard.
+
+Jangan mengasumsikan fitur telah berfungsi hanya karena terdapat nama file, tabel, endpoint, atau menu.
+
+Setiap fitur harus diklasifikasikan menjadi:
+
+- IMPLEMENTED & VERIFIED.
+- IMPLEMENTED BUT NEEDS IMPROVEMENT.
+- PARTIALLY IMPLEMENTED.
+- UI ONLY / PLACEHOLDER.
+- BACKEND ONLY.
+- NOT IMPLEMENTED.
+- BROKEN / DEFECTIVE.
+- SECURITY RISK.
+
+Jika repository tidak dapat diakses sepenuhnya, identifikasi file yang tidak dapat dibaca dan jangan mengarang hasil audit.
+
+---
+
+### 3. NON-NEGOTIABLE DEVELOPMENT RULES
+
+Ini merupakan instruksi paling penting.
+
+**A. Jangan merusak sistem existing.**
+
+- Jangan melakukan rewrite total tanpa justifikasi teknis.
+- Jangan menghapus fitur yang sudah berfungsi.
+- Jangan mengubah business logic tanpa memahami dependensinya.
+- Jangan mengganti database schema secara sembarangan.
+- Jangan menghapus data existing.
+- Jangan mengubah API contracts tanpa compatibility strategy.
+- Pertahankan seluruh fitur existing yang masih valid.
+- Gunakan backward-compatible changes jika memungkinkan.
+
+**B. Hindari konflik implementasi.**
+
+Sebelum menambahkan fitur:
+
+1. Periksa apakah fitur sudah tersedia.
+2. Periksa apakah terdapat komponen serupa.
+3. Periksa dependency dan import.
+4. Periksa route yang sudah digunakan.
+5. Periksa database schema.
+6. Periksa state management.
+7. Periksa apakah fitur baru menyebabkan duplikasi.
+8. Periksa apakah terdapat konflik CSS dan design tokens.
+
+Jangan membuat dua sistem dengan fungsi yang sama.
+
+**C. Semua fitur wajib berfungsi.**
+
+Tidak diperbolehkan:
+
+- Dead buttons.
+- Fake charts.
+- Hardcoded KPI.
+- Placeholder pages yang diklaim selesai.
+- Dummy API response di production.
+- Random financial calculations.
+- Static dashboard yang tidak terhubung database.
+- Tombol ekspor tanpa proses ekspor.
+- Form yang tidak melakukan penyimpanan.
+- AI yang mengarang data keuangan.
+
+Jika suatu fitur belum dapat diintegrasikan, tampilkan status implementasinya secara transparan.
+
+---
+
+### 4. COMPLETE SYSTEM AUDIT
+
+Lakukan audit dalam beberapa lapisan.
+
+#### 4.1 Frontend Audit
+
+Periksa:
+
+- Component architecture.
+- Routing.
+- State management.
+- API integration.
+- Loading states.
+- Error states.
+- Form validation.
+- Table rendering.
+- Pagination.
+- Filtering.
+- Sorting.
+- Responsive layout.
+- Accessibility.
+- Theme consistency.
+- Performance.
+- Memory leaks.
+
+Identifikasi komponen yang terlalu besar, duplikasi kode, unnecessary re-render, dan dependency yang tidak diperlukan.
+
+#### 4.2 Backend Audit
+
+Periksa:
+
+- API endpoint structure.
+- Authentication middleware.
+- Authorization middleware.
+- Request validation.
+- Business logic.
+- Database transactions.
+- Error handling.
+- Logging.
+- Rate limiting.
+- Idempotency.
+- Background jobs.
+- API versioning.
+- Data consistency.
+
+Pisahkan controller, services, repositories, validators, dan routes apabila kondisi existing memerlukan refactoring.
+
+#### 4.3 Database Audit
+
+Evaluasi:
+
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Indexes.
+- Relationships.
+- Normalization.
+- Transaction integrity.
+- Referential integrity.
+- Soft deletion.
+- Audit history.
+- Migration consistency.
+- Query performance.
+
+Identifikasi data duplikat, orphan records, null values yang tidak semestinya, dan relasi yang tidak konsisten.
+
+Pastikan setiap data transaksi mempunyai company/organization scope yang sesuai.
+
+#### 4.4 Security Audit
+
+Lakukan pemeriksaan:
+
+- Broken access control.
+- Cross-company data leakage.
+- Privilege escalation.
+- SQL injection.
+- XSS.
+- CSRF.
+- Insecure file uploads.
+- Sensitive data exposure.
+- API abuse.
+- Secret management.
+- Authentication bypass.
+- Improper session management.
+
+Implementasikan RBAC dan company-level authorization secara konsisten.
+
+Gunakan prinsip least privilege.
+
+Jangan pernah mengandalkan companyId yang dikirim frontend sebagai bukti otorisasi.
+
+#### 4.5 Financial Calculation Audit
+
+Audit seluruh rumus keuangan.
+
+Setiap perhitungan wajib mempunyai:
+
+- Formula.
+- Input definitions.
+- Output definitions.
+- Unit of measurement.
+- Accounting treatment.
+- Rounding policy.
+- Edge-case handling.
+- Test cases.
+- Calculation traceability.
+
+Jangan mengubah hasil kalkulasi hanya untuk membuat dashboard terlihat lebih bagus.
+
+---
+
+### 5. CORE ENTERPRISE MODULE DEVELOPMENT
+
+Kembangkan aplikasi berdasarkan modul berikut.
+
+#### MODULE A — ENTERPRISE ORGANIZATION MANAGEMENT
+
+Fitur:
+
+- Organization management.
+- Holding company management.
+- Subsidiary management.
+- Multi-company structure.
+- Department management.
+- Cost center.
+- Profit center.
+- Branch management.
+- Company switching.
+- Consolidated reporting.
+- Company-level permissions.
+
+Tambahkan organization hierarchy visualization.
+
+Pastikan seluruh data dapat dipisahkan dan dikonsolidasikan berdasarkan akses.
+
+#### MODULE B — FIXED ASSET MANAGEMENT
+
+Kembangkan asset lifecycle management secara menyeluruh.
+
+Fitur:
+
+- Asset master register.
+- Asset classification.
+- Asset acquisition.
+- Asset capitalization.
+- Asset componentization.
+- Asset transfer.
+- Asset disposal.
+- Asset retirement.
+- Asset revaluation.
+- Asset impairment.
+- Asset insurance.
+- Asset warranty.
+- Asset maintenance.
+- Physical verification.
+- Asset tagging.
+- Barcode/QR scanning.
+- Asset document repository.
+- Asset lifecycle history.
+
+Setiap aset harus memiliki unique asset ID.
+
+Buat asset detail page yang menampilkan informasi lengkap dalam satu tempat.
+
+#### MODULE C — DEPRECIATION ENGINE
+
+Implementasikan:
+
+- Straight-line depreciation.
+- Declining balance.
+- Double declining balance.
+- Units of production.
+- Component-based depreciation.
+
+Fitur tambahan:
+
+- Automatic depreciation schedule.
+- Monthly depreciation posting.
+- Depreciation forecast.
+- Residual value monitoring.
+- Useful life adjustment.
+- Partial-period depreciation.
+- Depreciation simulation.
+- Depreciation reconciliation.
+- Multi-book depreciation.
+
+Sediakan perbandingan hasil per metode.
+
+Semua perhitungan harus memiliki unit test dan reconciliation test.
+
+#### MODULE D — LEASE MANAGEMENT
+
+Kembangkan lease management berdasarkan standar akuntansi yang relevan, termasuk IFRS 16 dan PSAK 73 sesuai kebijakan entitas.
+
+Fitur:
+
+- Lease contract registry.
+- Contract term extraction.
+- Lease payment schedule.
+- Discount rate management.
+- Right-of-use asset.
+- Lease liability.
+- Interest expense.
+- Lease amortization.
+- Lease modification.
+- Lease reassessment.
+- Lease termination.
+- Lease maturity analysis.
+- Lease disclosure reporting.
+
+AI boleh membantu ekstraksi dokumen, tetapi hasil perhitungan harus melalui deterministic accounting engine.
+
+#### MODULE E — CAPEX & CIP MANAGEMENT
+
+Fitur:
+
+- CAPEX request.
+- Budget allocation.
+- Budget approval.
+- CAPEX monitoring.
+- Project tracking.
+- Construction in progress.
+- Project capitalization.
+- Budget variance.
+- Forecast versus actual.
+- Investment return analysis.
+- CAPEX prioritization.
+
+Tambahkan CAPEX dashboard yang menunjukkan realisasi, sisa anggaran, committed expenditure, dan forecast.
+
+#### MODULE F — FINANCIAL ACCOUNTING
+
+Kembangkan:
+
+- Chart of accounts.
+- General ledger.
+- Journal entries.
+- Journal posting.
+- Trial balance.
+- General ledger reporting.
+- Accounting periods.
+- Accounting policies.
+- Period closing.
+- Journal reconciliation.
+- Financial audit trail.
+- Intercompany transactions.
+
+Pastikan journal debit dan kredit selalu seimbang.
+
+Implementasikan maker-checker untuk transaksi yang membutuhkan persetujuan.
+
+Jangan mengklaim sistem sudah merupakan ERP general ledger lengkap sebelum seluruh siklus akuntansi diuji.
+
+#### MODULE G — ASSET MAINTENANCE
+
+Fitur:
+
+- Preventive maintenance.
+- Corrective maintenance.
+- Work orders.
+- Maintenance scheduling.
+- Maintenance history.
+- Spare parts tracking.
+- Maintenance costs.
+- Downtime monitoring.
+- Failure analysis.
+- Maintenance performance.
+
+Tambahkan maintenance KPI:
+
+- MTBF.
+- MTTR.
+- Equipment availability.
+- Maintenance cost per asset.
+- Planned versus unplanned maintenance.
+
+#### MODULE H — PHYSICAL VERIFICATION
+
+Fitur:
+
+- Asset stocktaking.
+- QR/barcode verification.
+- Location verification.
+- Missing asset detection.
+- Duplicate asset detection.
+- Asset condition assessment.
+- Verification discrepancy.
+- Verification approval.
+- Reconciliation.
+
+Tambahkan mobile-friendly scanning workflow.
+
+---
+
+### 6. ADVANCED FEATURES — ENTERPRISE INTELLIGENCE
+
+Jangan hanya mengembangkan fungsi administratif. Kembangkan kemampuan analitis dan prescriptive decision support.
+
+#### 6.1 Executive Intelligence Cockpit
+
+Buat executive dashboard dengan KPI:
+
+**Asset Performance**
+- Total Asset Cost.
+- Net Book Value.
+- Accumulated Depreciation.
+- Asset Utilization.
+- Asset Availability.
+- Asset Productivity.
+- Asset Growth.
+- Asset Disposal Ratio.
+
+**Financial Performance**
+- CAPEX Budget.
+- CAPEX Actual.
+- CAPEX Variance.
+- Depreciation Expense.
+- Lease Liability.
+- Impairment Exposure.
+- Maintenance Cost.
+- Asset Return.
+
+**Operational Performance**
+- Total Registered Assets.
+- Active Assets.
+- Idle Assets.
+- Under Maintenance.
+- Critical Assets.
+- Asset Verification Completion.
+- Maintenance Backlog.
+
+**Risk Performance**
+- Asset Risk Index.
+- Overdue Maintenance.
+- Missing Asset Exposure.
+- Impairment Risk.
+- Insurance Coverage Gap.
+- Compliance Exceptions.
+
+Setiap KPI harus dilengkapi:
+
+1. Nama indikator.
+2. Definisi.
+3. Formula.
+4. Actual value.
+5. Previous period.
+6. Variance.
+7. Target.
+8. Status.
+9. Analytical interpretation.
+10. Root cause.
+11. Recommended action.
+
+Jangan menampilkan angka persentase yang sama untuk seluruh KPI.
+
+Gunakan data aktual hasil agregasi database.
+
+#### 6.2 Digital Asset Twin
+
+Bangun representasi digital aset.
+
+Setiap aset harus memiliki:
+
+- Digital profile.
+- Physical location.
+- Ownership.
+- Acquisition history.
+- Depreciation history.
+- Maintenance history.
+- Financial history.
+- Documents.
+- Asset condition.
+- Risk status.
+- Lifecycle status.
+
+Tambahkan visual asset relationship dan lifecycle timeline.
+
+#### 6.3 Predictive Maintenance
+
+Kembangkan model prediksi menggunakan data historis.
+
+Analisis:
+
+- Maintenance frequency.
+- Equipment failure.
+- Operating hours.
+- Downtime.
+- Maintenance costs.
+- Asset age.
+- Historical repair patterns.
+
+Hasil:
+
+- Failure probability.
+- Risk classification.
+- Predicted maintenance date.
+- Remaining useful life.
+- Replacement recommendation.
+
+Jangan mengklaim model prediksi akurat apabila belum divalidasi dengan data historis yang memadai.
+
+Jika data belum mencukupi, tampilkan status insufficient data.
+
+#### 6.4 Asset Replacement Optimizer
+
+Buat model keputusan untuk menentukan apakah aset:
+
+- Dipertahankan.
+- Diperbaiki.
+- Diremajakan.
+- Diganti.
+- Dilepas.
+
+Gunakan:
+
+- Repair cost.
+- Maintenance cost.
+- Downtime.
+- Remaining useful life.
+- Replacement cost.
+- Productivity impact.
+- NPV.
+- IRR.
+- Payback period.
+- Risk exposure.
+
+Berikan ranking prioritas replacement dengan penjelasan yang transparan.
+
+#### 6.5 Financial Scenario Simulator
+
+Sediakan simulasi:
+
+- Bull case.
+- Base case.
+- Bear case.
+- Custom scenario.
+
+Parameter:
+
+- Acquisition cost.
+- Useful life.
+- Residual value.
+- Depreciation method.
+- Discount rate.
+- Inflation.
+- Maintenance inflation.
+- CAPEX growth.
+- Lease rate.
+- Replacement timing.
+
+Output:
+
+- Depreciation forecast.
+- Net book value.
+- Cash flow.
+- NPV.
+- IRR.
+- Payback period.
+- Total cost of ownership.
+- EBITDA impact.
+- EBIT impact.
+- Sensitivity analysis.
+
+Sediakan scenario comparison dan export hasil simulasi.
+
+#### 6.6 AI Finance Copilot
+
+Bangun AI assistant yang dapat menjawab pertanyaan menggunakan data perusahaan yang telah diotorisasi.
+
+Contoh pertanyaan:
+
+- Berapa total net book value perusahaan?
+- Aset apa yang memiliki risiko tertinggi?
+- Mengapa depreciation expense meningkat?
+- Berapa CAPEX yang belum terealisasi?
+- Aset mana yang sudah melewati useful life?
+- Berapa total lease liability?
+- Apa penyebab maintenance cost meningkat?
+- Aset mana yang direkomendasikan untuk replacement?
+
+AI harus:
+
+- Menggunakan data aktual.
+- Menggunakan company scope pengguna.
+- Menampilkan periode analisis.
+- Menampilkan sumber data.
+- Menjelaskan formula.
+- Menunjukkan asumsi.
+- Memisahkan fakta dan estimasi.
+- Menghindari fabricated data.
+- Menolak akses data lintas perusahaan tanpa otorisasi.
+
+AI tidak boleh melakukan journal posting, mengunci periode, atau menyetujui transaksi tanpa otorisasi dan konfirmasi eksplisit.
+
+#### 6.7 Document Intelligence
+
+Implementasikan intelligent document processing.
+
+Dokumen yang dapat diproses:
+
+- Invoice.
+- Purchase order.
+- Asset acquisition documents.
+- Lease agreements.
+- Insurance policies.
+- Maintenance reports.
+- Asset certificates.
+
+Workflow:
+
+1. Upload dokumen.
+2. Validate file.
+3. Extract text.
+4. Identify document type.
+5. Extract relevant fields.
+6. Validate extracted values.
+7. Human review.
+8. Save approved records.
+9. Maintain audit trail.
+
+---
+
+### 7. ADVANCED ANALYTICS & VISUALIZATION ENGINE
+
+Gunakan Apache ECharts sebagai visualization engine utama karena sudah terdapat dependency ECharts dalam repository.
+
+Bangun visualization library reusable.
+
+Jenis visualisasi:
+
+- KPI cards.
+- Line charts.
+- Area charts.
+- Bar charts.
+- Stacked bar charts.
+- Waterfall charts.
+- Sankey diagrams.
+- Treemaps.
+- Heatmaps.
+- Scatter plots.
+- Bubble charts.
+- Radar charts.
+- Gauge charts.
+- Funnel charts.
+- Calendar heatmaps.
+- Pareto charts.
+- Box plots.
+- Histograms.
+
+Setiap chart harus mendukung:
+
+- Dynamic database data.
+- Time filtering.
+- Company filtering.
+- Drill-down.
+- Tooltip.
+- Legend.
+- Responsive sizing.
+- Empty states.
+- Export image jika relevan.
+
+Jangan menggunakan jenis chart hanya karena terlihat menarik. Pilih berdasarkan tujuan analitis.
+
+### Analytical Framework
+
+Setiap dashboard harus mempunyai empat tingkat analisis:
+
+**DESCRIPTIVE**
+Apa yang terjadi?
+
+**DIAGNOSTIC**
+Mengapa hal tersebut terjadi?
+
+**PREDICTIVE**
+Apa yang kemungkinan terjadi selanjutnya?
+
+**PRESCRIPTIVE**
+Apa tindakan yang sebaiknya dilakukan?
+
+Setiap rekomendasi harus terhubung dengan indikator dan bukti yang mendasarinya.
+
+---
+
+### 8. UI/UX DESIGN SYSTEM — PREMIUM ENTERPRISE
+
+Redesign tampilan dengan pendekatan enterprise financial terminal.
+
+Referensi visual:
+
+- Bloomberg Terminal.
+- Modern Power BI.
+- McKinsey executive dashboards.
+- Refinitiv Workspace.
+- Modern enterprise ERP.
+- Premium financial analytics platforms.
+
+Gunakan pendekatan visual yang compact, dense, tetapi tetap mudah dibaca.
+
+**Color palette:**
+
+| Token | Color |
+|---|---|
+| Main background | #0B1120 |
+| Secondary background | #111827 |
+| Panel | #172235 |
+| Elevated surface | #1E293B |
+| Primary accent | #38BDF8 |
+| Secondary accent | #14B8A6 |
+| Positive | #22C55E |
+| Warning | #F59E0B |
+| Negative | #EF4444 |
+| Primary text | #F1F5F9 |
+| Secondary text | #94A3B8 |
+
+Sediakan dark mode dan light mode dengan token semantik yang konsisten.
+
+**Layout:**
+
+- Compact left navigation.
+- Collapsible sidebar.
+- Global top navigation.
+- Breadcrumb.
+- Global search.
+- Company selector.
+- Period selector.
+- Notification center.
+- User profile.
+- KPI grid.
+- Analytics workspace.
+- Data tables.
+- Contextual detail drawer.
+
+**Responsive behavior:**
+
+Desktop:
+- Multi-column dashboard.
+- Dense analytics.
+- Expanded tables.
+
+Tablet:
+- Adaptive grid.
+- Compact navigation.
+- Scrollable data views.
+
+Mobile:
+- Touch-friendly controls.
+- Simplified KPI layout.
+- Prioritized information.
+- Bottom navigation atau responsive drawer jika sesuai.
+
+Jangan sekadar mengecilkan ukuran desktop untuk mobile.
+
+### Interaction standards
+
+- Smooth transitions.
+- Consistent hover states.
+- Loading skeleton.
+- Toast notification.
+- Confirmation dialog.
+- Empty state.
+- Error boundary.
+- Inline validation.
+- Accessible keyboard navigation.
+
+Hindari excessive animation dan decorative elements yang mengganggu pembacaan data.
+
+---
+
+### 9. DATA QUALITY & SIMULATION CENTER
+
+Bangun pusat manajemen kualitas data.
+
+Fitur:
+
+- Duplicate detection.
+- Missing data detection.
+- Invalid date detection.
+- Outlier detection.
+- Referential integrity checks.
+- Inconsistent financial values.
+- Data completeness score.
+- Data accuracy score.
+- Data validation report.
+
+Tambahkan simulation center untuk pengujian.
+
+Simulasi harus mempunyai pemisahan yang jelas antara:
+
+- Production data.
+- Sandbox data.
+- Synthetic data.
+- Imported data.
+
+Setiap data sintetis harus memiliki identifikasi dan tidak boleh bercampur secara tidak sengaja dengan data produksi.
+
+Sediakan:
+
+- Generate synthetic assets.
+- Generate acquisition transactions.
+- Generate depreciation history.
+- Generate maintenance records.
+- Generate lease schedules.
+- Generate CAPEX transactions.
+- Generate organizational structures.
+
+Mendukung ribuan sampai ratusan ribu record dengan pengujian performa dan pagination.
+
+---
+
+### 10. GOVERNANCE, APPROVAL & INTERNAL CONTROL
+
+Implementasikan:
+
+- Role-based access control.
+- Permission-based access.
+- Company-level scope.
+- Maker-checker.
+- Approval hierarchy.
+- Transaction approval.
+- Audit logging.
+- Accounting period lock.
+- Exception management.
+- Activity history.
+
+Role minimal:
+
+- Super Administrator.
+- Organization Administrator.
+- Finance Director.
+- Finance Manager.
+- Financial Controller.
+- Asset Manager.
+- Procurement.
+- Maintenance Manager.
+- Auditor.
+- Read-only Executive.
+
+Permission harus granular dan dapat dikonfigurasi.
+
+Jangan hanya menyembunyikan tombol berdasarkan role. Seluruh validasi wajib terjadi di backend.
+
+---
+
+### 11. REPORTING & EXPORT CENTER
+
+Bangun report builder.
+
+Laporan:
+
+- Fixed Asset Register.
+- Depreciation Schedule.
+- Net Book Value.
+- Asset Movement.
+- Asset Disposal.
+- Impairment.
+- Lease Liability.
+- Lease Maturity.
+- CAPEX Actual vs Budget.
+- Maintenance Cost.
+- Asset Verification.
+- Audit Trail.
+- Management Report.
+
+Format:
+
+- PDF.
+- Excel.
+- CSV.
+- Print-ready reports.
+
+Setiap laporan wajib memiliki:
+- Reporting period.
+- Company scope.
+- Generated timestamp.
+- Source data.
+- Calculation methodology.
+- Reporting currency.
+
+---
+
+### 12. INTEGRATION ARCHITECTURE
+
+Evaluasi dan siapkan integrasi dengan:
+
+- ERP systems.
+- Accounting software.
+- Procurement systems.
+- HR systems.
+- Banking systems jika diperlukan.
+- Cloud storage.
+- Email notification.
+- Document management.
+- BI platforms.
+
+Gunakan API contracts yang konsisten.
+
+Implementasikan:
+- Authentication.
+- Integration logs.
+- Retry mechanism.
+- Idempotency.
+- Error tracking.
+- Data reconciliation.
+
+Jangan mengklaim integrasi sudah aktif sebelum benar-benar diuji.
+
+---
+
+### 13. TESTING & QUALITY ASSURANCE
+
+Setiap pengembangan harus melewati testing.
+
+**Unit Testing**
+- Financial formulas.
+- Depreciation calculations.
+- Lease calculations.
+- Journal validation.
+- Utility functions.
+
+**Integration Testing**
+- API.
+- Database.
+- Authentication.
+- Company access.
+- Financial posting.
+- Workflow.
+
+**End-to-End Testing**
+- Login.
+- Company selection.
+- Asset creation.
+- Acquisition.
+- Depreciation.
+- Asset transfer.
+- Disposal.
+- Report generation.
+
+**Security Testing**
+- Cross-company access.
+- Unauthorized actions.
+- Input validation.
+- File upload.
+- Authentication bypass.
+
+**Performance Testing**
+- Large datasets.
+- Dashboard loading.
+- Query performance.
+- Concurrent users.
+- Pagination.
+- Chart rendering.
+
+Targetkan zero critical security vulnerabilities dan zero unresolved critical financial calculation defects sebelum production release.
+
+Jangan menyatakan testing lulus jika pengujian belum benar-benar dijalankan.
+
+---
+
+### 14. IMPLEMENTATION WORKFLOW
+
+Kerjakan dalam urutan berikut.
+
+**STEP 1 — Repository Discovery**
+
+Baca semua file yang relevan.
+
+Identifikasi:
+- Existing architecture.
+- Existing modules.
+- Existing functionality.
+- Database schema.
+- API contracts.
+- Dependencies.
+
+**STEP 2 — Technical Audit**
+
+Buat:
+- System architecture report.
+- Bug inventory.
+- Security findings.
+- Performance findings.
+- Database findings.
+- UI/UX findings.
+- Feature completeness matrix.
+
+**STEP 3 — Prioritization**
+
+Klasifikasikan setiap temuan:
+
+- P0: Critical security, data integrity, application-breaking defect.
+- P1: Core business functionality defect.
+- P2: Important usability and performance improvement.
+- P3: Advanced features and enhancement.
+
+**STEP 4 — Stabilization**
+
+Perbaiki masalah kritis terlebih dahulu.
+
+Jalankan build, lint, test, dan integration checks.
+
+**STEP 5 — Modular Refactoring**
+
+Lakukan refactoring secara incremental.
+
+Pertahankan existing functionality dan backward compatibility.
+
+**STEP 6 — Feature Development**
+
+Kembangkan fitur berdasarkan dependency dan prioritas.
+
+Setiap modul harus memiliki:
+- UI.
+- Backend.
+- API.
+- Database integration.
+- Validation.
+- Authorization.
+- Tests.
+- Documentation.
+
+**STEP 7 — Dashboard & Analytics**
+
+Hubungkan seluruh KPI ke data aktual.
+
+Validasi semua formula.
+
+**STEP 8 — Final Validation**
+
+Uji seluruh user workflows dan integrasi.
+
+Pastikan tidak ada regresi fitur existing.
+
+---
+
+### 15. DEFINITION OF DONE
+
+Suatu fitur hanya boleh dinyatakan selesai apabila:
+
+1. UI sudah berfungsi.
+2. API sudah terhubung.
+3. Database sudah terintegrasi.
+4. Business logic sudah benar.
+5. Validation sudah berjalan.
+6. Authorization sudah berjalan.
+7. Error handling tersedia.
+8. Loading dan empty states tersedia.
+9. Unit tests lulus.
+10. Integration tests lulus.
+11. Dokumentasi diperbarui.
+
+Jangan menandai fitur sebagai completed hanya karena halaman atau tombolnya sudah terlihat.
+
+---
+
+### 16. REQUIRED DELIVERABLES
+
+Setelah pengembangan, hasilkan:
+
+**A. Technical Documentation**
+- Architecture documentation.
+- Module documentation.
+- Database documentation.
+- API documentation.
+- Security documentation.
+
+**B. Audit Documentation**
+- Existing system audit.
+- Defect register.
+- Security assessment.
+- Performance assessment.
+- Data quality assessment.
+
+**C. Development Documentation**
+- Feature implementation matrix.
+- Change log.
+- Database migration history.
+- Testing report.
+- Deployment guide.
+
+**D. Management Documentation**
+- Executive dashboard.
+- Feature roadmap.
+- Prioritization matrix.
+- Future enhancement recommendations.
+
+---
+
+### 17. FINAL EXECUTION INSTRUCTION
+
+Mulailah dengan melakukan reverse engineering terhadap repository yang benar-benar tersedia.
+
+Jangan langsung membuat desain baru sebelum memahami aplikasi existing.
+
+Jangan langsung menambahkan seluruh fitur sekaligus.
+
+Gunakan pendekatan incremental development.
+
+Prioritaskan:
+1. Data integrity.
+2. Security.
+3. Financial accuracy.
+4. System stability.
+5. Existing feature preservation.
+6. Performance.
+7. User experience.
+8. Advanced intelligence.
+
+Jika menemukan bug, perbaiki berdasarkan akar penyebabnya, bukan hanya menyembunyikan gejalanya.
+
+Jika menemukan fitur yang sudah bagus, pertahankan dan tingkatkan.
+
+Jika menemukan fitur yang belum tersedia, buat desain implementasi dan integrasikan dengan arsitektur existing.
+
+**FINAL GOAL:**
+
+Transform Valora Ledger Enterprise into a premium, modular, intelligent, and scalable Enterprise Asset Intelligence Platform that combines:
+
+- Enterprise Asset Management.
+- Fixed Asset Accounting.
+- Financial Intelligence.
+- CAPEX Management.
+- Lease Management.
+- Predictive Maintenance.
+- AI Financial Copilot.
+- Advanced Analytics.
+- Enterprise Governance.
+- Scenario Simulation.
+- Management Decision Support.
+
+Hasil akhir harus merupakan aplikasi yang benar-benar berfungsi, bukan sekadar prototype visual atau kumpulan halaman dashboard.
+
+**EXECUTE WITH ENGINEERING DISCIPLINE. PRESERVE WHAT WORKS. FIX WHAT IS BROKEN. BUILD WHAT IS MISSING. VALIDATE EVERYTHING.**

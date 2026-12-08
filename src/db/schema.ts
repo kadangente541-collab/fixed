@@ -913,6 +913,59 @@ export const syntheticValidationReports = pgTable('synthetic_validation_reports'
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+// 9. DOCUMENT INTELLIGENCE & ASSET INSURANCE / WARRANTY POLICIES
+export const assetDocuments = pgTable(
+  'asset_documents',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    companyId: uuid('company_id')
+      .references(() => companies.id)
+      .notNull(),
+    assetId: uuid('asset_id').references(() => assets.id),
+    leaseId: uuid('lease_id').references(() => leaseContracts.id),
+    documentType: text('document_type').notNull(), // INVOICE | PURCHASE_ORDER | ACQUISITION_DOC | LEASE_AGREEMENT | INSURANCE_POLICY | MAINTENANCE_REPORT | ASSET_CERTIFICATE
+    documentNumber: text('document_number'),
+    fileName: text('file_name').notNull(),
+    mimeType: text('mime_type').notNull().default('text/plain'),
+    summary: text('summary'),
+    extractedFieldsJson: jsonb('extracted_fields_json').notNull(),
+    validationFlagsJson: jsonb('validation_flags_json').notNull(),
+    confidencePct: integer('confidence_pct').notNull().default(85),
+    reviewStatus: text('review_status').notNull().default('PENDING_REVIEW'), // PENDING_REVIEW | VERIFIED | REJECTED
+    linkedEntityType: text('linked_entity_type'),
+    linkedEntityId: text('linked_entity_id'),
+    uploadedBy: text('uploaded_by').notNull(),
+    reviewedBy: text('reviewed_by'),
+    reviewedAt: timestamp('reviewed_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_asset_documents_company').on(table.companyId)]
+);
+
+export const assetInsurances = pgTable(
+  'asset_insurances',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    companyId: uuid('company_id')
+      .references(() => companies.id)
+      .notNull(),
+    assetId: uuid('asset_id')
+      .references(() => assets.id)
+      .notNull(),
+    policyNumber: text('policy_number').notNull(),
+    providerName: text('provider_name').notNull(),
+    coverageType: text('coverage_type').notNull().default('ALL_RISK'), // ALL_RISK | WARRANTY | LIABILITY | MACHINERY_BREAKDOWN
+    insuredValue: numeric('insured_value', { precision: 20, scale: 2 }).notNull(),
+    premiumAmount: numeric('premium_amount', { precision: 20, scale: 2 }).notNull().default('0.00'),
+    startDate: text('start_date').notNull(),
+    endDate: text('end_date').notNull(),
+    status: text('status').notNull().default('ACTIVE'), // ACTIVE | EXPIRING_SOON | EXPIRED
+    notes: text('notes'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_asset_insurances_asset').on(table.assetId)]
+);
+
 // RELATIONS
 export const journalEntriesRelations = relations(journalEntries, ({ many }) => ({
   lines: many(journalLines),

@@ -16,6 +16,8 @@ import {
   assetBooks,
   assetCategories,
   assetComponents,
+  assetDocuments,
+  assetInsurances,
   assets,
   assetTransfers,
   auditLogs,
@@ -33,6 +35,7 @@ import {
   insurancePolicies,
   integrationLogs,
   journalEntries,
+  journalLines,
   leaseAmortizationSchedules,
   leaseContracts,
   leaseModifications,
@@ -41,8 +44,14 @@ import {
   phaseGateResults,
   phaseRegistry,
   physicalVerifications,
+  users,
 } from './src/db/schema.ts';
-import { requireAuth, verifyCompanyAccess } from './src/middleware/auth.ts';
+import {
+  enforcePermission,
+  invalidateCachedWorkspaceUser,
+  requireAuth,
+  verifyCompanyAccess,
+} from './src/middleware/auth.ts';
 import type { AuthRequest } from './src/middleware/auth.ts';
 import { ensureWorkspaceInitialized, resetWorkspaceToBlank } from './src/services/seed-service.ts';
 import {
@@ -55,9 +64,24 @@ import {
 } from './src/services/accounting-engine.ts';
 import { postBalancedJournalEvent } from './src/services/journal-engine.ts';
 import {
+  askGroundedFinanceCopilot,
+  extractIntelligentDocument,
   extractLeaseTermsFromText,
   generateGroundedFinancialInsight,
 } from './src/services/gemini-analyst.ts';
+import {
+  analyzePredictiveMaintenanceAndReplacement,
+  buildDigitalAssetTwin,
+  runDataQualityAudit,
+  runFinancialScenarioSimulation,
+} from './src/services/enterprise-intelligence.ts';
+import {
+  ALL_PERMISSIONS,
+  checkApprovalAuthority,
+  getRoleDefinition,
+  normalizeRole,
+  ROLE_MATRIX,
+} from './src/services/rbac-engine.ts';
 import {
   deleteIndustrySimulation,
   getIndustrySimulationCatalog,
@@ -161,6 +185,19 @@ async function resolveScopedCompanies(
   return { companyIds: [access.company.id], primaryCompany: access.company, role: access.role };
 }
 
+async function assertAccountingPeriodOpen(companyId: string, periodCode: string): Promise<void> {
+  const periodRows = await db
+    .select()
+    .from(accountingPeriods)
+    .where(and(eq(accountingPeriods.companyId, companyId), eq(accountingPeriods.periodCode, periodCode)))
+    .limit(1);
+  if (periodRows[0]?.status === 'LOCKED') {
+    const err = new Error(`Accounting period ${periodCode} is LOCKED. Posting blocked.`);
+    (err as any).status = 409;
+    throw err;
+  }
+}
+
 // 1. Workspace Bootstrap
 app.get('/api/workspace/bootstrap', requireAuth, async (req: AuthRequest, res) => {
   try {
@@ -226,6 +263,31 @@ app.post('/api/organizations/companies', requireAuth, async (req: AuthRequest, r
     });
     const parsed = schema.parse(req.body);
     const user = req.dbUser!;
+
+    if (!enforcePermission(user.role, 'ORG_ADMIN', res)) return;
+
+    if (parsed.parentCompanyId) {
+      const parentAccess = await verifyCompanyAccess(user.id, parsed.parentCompanyId);
+      if (!parentAccess.allowed || parentAccess.company?.organizationId !== parsed.organizationId) {
+        return res.status(403).json({ error: 'Forbidden: unauthorized parent company or organization.' });
+      }
+    } else {
+      const userMemberships = await db
+        .select({ companyId: companyMemberships.companyId })
+        .from(companyMemberships)
+        .where(eq(companyMemberships.userId, user.id));
+      const userCompIds = userMemberships.map((m) => m.companyId);
+      const orgMatch = userCompIds.length
+        ? await db
+            .select()
+            .from(companies)
+            .where(and(eq(companies.organizationId, parsed.organizationId), inArray(companies.id, userCompIds)))
+            .limit(1)
+        : [];
+      if (!orgMatch[0]) {
+        return res.status(403).json({ error: 'Forbidden: unauthorized organization.' });
+      }
+    }
 
     const result = await db.transaction(async (tx) => {
       const [newCompany] = await tx
@@ -293,6 +355,7 @@ app.post('/api/organizations/companies', requireAuth, async (req: AuthRequest, r
 // 2b. Reset Workspace to Blank State (No Template / No Dummy Data)
 app.post('/api/workspace/reset-blank', requireAuth, async (req: AuthRequest, res) => {
   try {
+    if (!enforcePermission(req.dbUser!.role, 'ORG_ADMIN', res)) return;
     const schema = z.object({
       organizationName: z.string().min(2).optional(),
       companyCode: z.string().min(2).max(20).optional(),
@@ -320,6 +383,7 @@ app.patch('/api/organizations/companies/:id', requireAuth, async (req: AuthReque
     const companyId = String(req.params.id);
     const access = await verifyCompanyAccess(req.dbUser!.id, companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ORG_ADMIN', res)) return;
 
     const schema = z.object({
       code: z.string().min(2).max(20).optional(),
@@ -372,6 +436,7 @@ app.post('/api/organizations/departments', requireAuth, async (req: AuthRequest,
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ORG_ADMIN', res)) return;
 
     const [created] = await db
       .insert(departments)
@@ -415,6 +480,7 @@ app.post('/api/organizations/categories', requireAuth, async (req: AuthRequest, 
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ORG_ADMIN', res)) return;
 
     const [created] = await db
       .insert(assetCategories)
@@ -451,6 +517,7 @@ app.post('/api/periods', requireAuth, async (req: AuthRequest, res) => {
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'PERIOD_LOCK', res)) return;
 
     const [created] = await db
       .insert(accountingPeriods)
@@ -487,6 +554,7 @@ app.post('/api/periods/:id/toggle-lock', requireAuth, async (req: AuthRequest, r
 
     const access = await verifyCompanyAccess(req.dbUser!.id, periodRows[0].companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'PERIOD_LOCK', res)) return;
 
     const nextStatus = periodRows[0].status === 'LOCKED' ? 'OPEN' : 'LOCKED';
     const [updated] = await db
@@ -997,6 +1065,12 @@ app.get('/api/assets', requireAuth, async (req: AuthRequest, res) => {
       req.query.companyId as string | undefined,
       req.query.consolidated === 'true'
     );
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const statusFilter = String(req.query.status || '').trim().toUpperCase();
+    const paginated = req.query.paginated === 'true';
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const pageSize = Math.min(200, Math.max(10, Number(req.query.pageSize) || 25));
+
     const [assetRows, bookRows, compRows, catRows] = await Promise.all([
       db.select().from(assets).where(inArray(assets.companyId, scope.companyIds)).orderBy(desc(assets.createdAt)),
       db.select().from(assetBooks).where(inArray(assetBooks.companyId, scope.companyIds)),
@@ -1005,12 +1079,39 @@ app.get('/api/assets', requireAuth, async (req: AuthRequest, res) => {
     ]);
 
     const catMap = new Map(catRows.map((c) => [c.id, c]));
-    const enriched = assetRows.map((a) => ({
+    let enriched = assetRows.map((a) => ({
       ...a,
       category: catMap.get(a.categoryId) || null,
       books: bookRows.filter((b) => b.assetId === a.id),
       components: compRows.filter((c) => c.assetId === a.id),
     }));
+
+    if (search) {
+      enriched = enriched.filter(
+        (a) =>
+          a.assetCode.toLowerCase().includes(search) ||
+          a.assetName.toLowerCase().includes(search) ||
+          a.department.toLowerCase().includes(search) ||
+          a.location.toLowerCase().includes(search)
+      );
+    }
+    if (statusFilter && statusFilter !== 'ALL') {
+      enriched = enriched.filter((a) => a.status.toUpperCase() === statusFilter);
+    }
+
+    if (paginated) {
+      const total = enriched.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const safePage = Math.min(page, totalPages);
+      const offset = (safePage - 1) * pageSize;
+      return res.json({
+        items: enriched.slice(offset, offset + pageSize),
+        total,
+        page: safePage,
+        pageSize,
+        totalPages,
+      });
+    }
 
     res.json(enriched);
   } catch (error: any) {
@@ -1050,6 +1151,8 @@ app.post('/api/assets', requireAuth, async (req: AuthRequest, res) => {
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ASSET_WRITE', res)) return;
+    await assertAccountingPeriodOpen(parsed.companyId, parsed.acquisitionDate.slice(0, 7));
 
     const threshold = parseFloat(access.company!.capitalizationThreshold);
     if (parsed.acquisitionCost < threshold) {
@@ -1178,6 +1281,7 @@ app.post('/api/assets/:id/components', requireAuth, async (req: AuthRequest, res
 
     const access = await verifyCompanyAccess(req.dbUser!.id, assetRows[0].companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ASSET_WRITE', res)) return;
 
     const [comp] = await db
       .insert(assetComponents)
@@ -1238,6 +1342,7 @@ app.post('/api/acquisitions', requireAuth, async (req: AuthRequest, res) => {
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ACQUISITION_WRITE', res)) return;
 
     const totalCost = round2(
       parsed.purchasePrice +
@@ -1304,6 +1409,7 @@ app.post('/api/acquisitions/:id/capitalize', requireAuth, async (req: AuthReques
 
     const access = await verifyCompanyAccess(req.dbUser!.id, acq.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ASSET_WRITE', res)) return;
 
     const catRows = await db
       .select()
@@ -1314,6 +1420,8 @@ app.post('/api/acquisitions/:id/capitalize', requireAuth, async (req: AuthReques
     const cost = parseFloat(acq.totalCost);
     const residual = round2(cost * (parseFloat(cat?.defaultResidualPct || '10') / 100));
     const today = new Date().toISOString().slice(0, 10);
+    const periodCode = today.slice(0, 7);
+    await assertAccountingPeriodOpen(acq.companyId, periodCode);
     const assetCode = `FA-${access.company!.code}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const asset = await db.transaction(async (tx) => {
@@ -1369,7 +1477,7 @@ app.post('/api/acquisitions/:id/capitalize', requireAuth, async (req: AuthReques
       sourceModule: 'ACQUISITION',
       sourceRecordId: acq.id,
       eventType: 'ASSET_CAPITALIZATION',
-      periodCode: '2026-12',
+      periodCode,
       postingDate: today,
       description: `Capitalize acquisition ${acq.requestNumber} -> ${asset.assetCode}`,
       idempotencyKey: `ACQ-CAP-${acq.id}`,
@@ -1423,6 +1531,7 @@ app.post('/api/cip', requireAuth, async (req: AuthRequest, res) => {
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'CAPEX_WRITE', res)) return;
 
     const [created] = await db
       .insert(cipProjects)
@@ -1457,6 +1566,7 @@ app.post('/api/cip/:id/capitalize', requireAuth, async (req: AuthRequest, res) =
 
     const access = await verifyCompanyAccess(req.dbUser!.id, cip.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ASSET_WRITE', res)) return;
 
     const totalCipCost = round2(
       parseFloat(cip.materialCost) +
@@ -1465,6 +1575,8 @@ app.post('/api/cip/:id/capitalize', requireAuth, async (req: AuthRequest, res) =
         parseFloat(cip.overheadCost)
     );
     const today = new Date().toISOString().slice(0, 10);
+    const periodCode = today.slice(0, 7);
+    await assertAccountingPeriodOpen(cip.companyId, periodCode);
     const assetCode = `FA-${access.company!.code}-${Math.floor(1000 + Math.random() * 9000)}`;
     const catId = cip.targetAssetCategoryId!;
 
@@ -1519,7 +1631,7 @@ app.post('/api/cip/:id/capitalize', requireAuth, async (req: AuthRequest, res) =
       sourceModule: 'CIP',
       sourceRecordId: cip.id,
       eventType: 'CIP_CAPITALIZATION',
-      periodCode: '2026-12',
+      periodCode,
       postingDate: today,
       description: `Transfer CIP ${cip.projectCode} to Fixed Asset ${newAsset.assetCode}`,
       idempotencyKey: `CIP-CAP-${cip.id}`,
@@ -1549,6 +1661,7 @@ app.post('/api/depreciation/run', requireAuth, async (req: AuthRequest, res) => 
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'DEPRECIATION_RUN', res)) return;
 
     const idempotencyKey = `DEPR-${parsed.companyId}-${parsed.bookCode}-${parsed.periodCode}`;
 
@@ -1777,6 +1890,7 @@ app.post('/api/transfers', requireAuth, async (req: AuthRequest, res) => {
 
     const access = await verifyCompanyAccess(req.dbUser!.id, asset.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ASSET_WRITE', res)) return;
 
     const transfer = await db.transaction(async (tx) => {
       const [rec] = await tx
@@ -1846,6 +1960,7 @@ app.post('/api/maintenance', requireAuth, async (req: AuthRequest, res) => {
     if (!assetRows[0]) return res.status(404).json({ error: 'Asset not found' });
     const access = await verifyCompanyAccess(req.dbUser!.id, assetRows[0].companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'MAINTENANCE_WRITE', res)) return;
 
     const totalCost = round2(parsed.partsCost + parsed.laborCost);
     const [wo] = await db
@@ -1888,6 +2003,7 @@ app.post('/api/verifications', requireAuth, async (req: AuthRequest, res) => {
     const asset = assetRows[0];
     const access = await verifyCompanyAccess(req.dbUser!.id, asset.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ASSET_WRITE', res)) return;
 
     const discrepancyStatus =
       parsed.conditionAssessment === 'DAMAGED'
@@ -1943,9 +2059,12 @@ app.post('/api/impairment-revaluation', requireAuth, async (req: AuthRequest, re
     const ab = assetBookRows[0];
     const access = await verifyCompanyAccess(req.dbUser!.id, ab.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'VALUATION_POST', res)) return;
 
     const carryingBefore = parseFloat(ab.netBookValue);
     const today = new Date().toISOString().slice(0, 10);
+    const periodCode = today.slice(0, 7);
+    await assertAccountingPeriodOpen(ab.companyId, periodCode);
 
     if (parsed.eventType === 'IMPAIRMENT') {
       const imp = calculateImpairment(
@@ -1990,7 +2109,7 @@ app.post('/api/impairment-revaluation', requireAuth, async (req: AuthRequest, re
         sourceModule: 'IMPAIRMENT',
         sourceRecordId: rec.id,
         eventType: 'ASSET_IMPAIRMENT',
-        periodCode: '2026-12',
+        periodCode,
         postingDate: today,
         description: `Impairment Loss recognition (${parsed.valuerOrCgu})`,
         idempotencyKey: `IMP-${rec.id}`,
@@ -2040,7 +2159,7 @@ app.post('/api/impairment-revaluation', requireAuth, async (req: AuthRequest, re
           sourceModule: 'REVALUATION',
           sourceRecordId: rec.id,
           eventType: 'ASSET_REVALUATION',
-          periodCode: '2026-12',
+          periodCode,
           postingDate: today,
           description: `Revaluation adjustment (${parsed.valuerOrCgu})`,
           idempotencyKey: `REV-${rec.id}`,
@@ -2082,6 +2201,9 @@ app.post('/api/disposals', requireAuth, async (req: AuthRequest, res) => {
     if (asset.status === 'DISPOSED') return res.status(400).json({ error: 'Asset already disposed' });
     const access = await verifyCompanyAccess(req.dbUser!.id, asset.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'DISPOSAL_POST', res)) return;
+    const disposalPeriodCode = parsed.disposalDate.slice(0, 7);
+    await assertAccountingPeriodOpen(asset.companyId, disposalPeriodCode);
 
     const psakBookRows = await db
       .select()
@@ -2136,7 +2258,7 @@ app.post('/api/disposals', requireAuth, async (req: AuthRequest, res) => {
       sourceModule: 'DISPOSAL',
       sourceRecordId: disp.id,
       eventType: 'ASSET_DISPOSAL',
-      periodCode: '2026-12',
+      periodCode: disposalPeriodCode,
       postingDate: parsed.disposalDate,
       description: `Derecognition of ${asset.assetCode} (${parsed.disposalType})`,
       idempotencyKey: `DISP-${disp.id}`,
@@ -2207,6 +2329,9 @@ app.post('/api/leases', requireAuth, async (req: AuthRequest, res) => {
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'LEASE_WRITE', res)) return;
+    const leasePeriodCode = parsed.commencementDate.slice(0, 7);
+    await assertAccountingPeriodOpen(parsed.companyId, leasePeriodCode);
 
     const containsLease =
       parsed.hasIdentifiedAsset &&
@@ -2299,7 +2424,7 @@ app.post('/api/leases', requireAuth, async (req: AuthRequest, res) => {
         sourceModule: 'LEASE',
         sourceRecordId: createdLease.id,
         eventType: 'LEASE_INITIAL_RECOGNITION',
-        periodCode: '2026-12',
+        periodCode: leasePeriodCode,
         postingDate: parsed.commencementDate,
         description: `Initial recognition ROU & Lease Liability (${contractNumber})`,
         idempotencyKey: `LEASE-INIT-${createdLease.id}`,
@@ -2346,6 +2471,9 @@ app.post('/api/leases/:id/pay-period', requireAuth, async (req: AuthRequest, res
 
     const access = await verifyCompanyAccess(req.dbUser!.id, row.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'LEASE_WRITE', res)) return;
+    const payPeriodCode = row.periodDate.slice(0, 7);
+    await assertAccountingPeriodOpen(row.companyId, payPeriodCode);
 
     await db
       .update(leaseAmortizationSchedules)
@@ -2371,7 +2499,7 @@ app.post('/api/leases/:id/pay-period', requireAuth, async (req: AuthRequest, res
       sourceModule: 'LEASE',
       sourceRecordId: row.id,
       eventType: 'LEASE_PAYMENT_AND_ROU_DEPR',
-      periodCode: '2026-12',
+      periodCode: payPeriodCode,
       postingDate: row.periodDate,
       description: `Lease payment Period #${row.periodNumber}, Interest & ROU Depreciation`,
       idempotencyKey: `LEASE-PAY-${row.id}`,
@@ -2423,6 +2551,7 @@ app.post('/api/capex', requireAuth, async (req: AuthRequest, res) => {
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'CAPEX_WRITE', res)) return;
 
     const [created] = await db
       .insert(capexBudgets)
@@ -2474,10 +2603,32 @@ app.post('/api/approvals/:id/decide', requireAuth, async (req: AuthRequest, res)
     const decision = z.enum(['APPROVED', 'REJECTED']).parse(req.body.decision);
     const notes = (req.body.notes as string) || '';
 
+    if (!z.string().uuid().safeParse(id).success) {
+      return res.status(400).json({ error: 'INVALID_APPROVAL_UUID' });
+    }
+
     const rows = await db.select().from(approvalRequests).where(eq(approvalRequests.id, id)).limit(1);
     if (!rows[0]) return res.status(404).json({ error: 'Approval request not found' });
     const access = await verifyCompanyAccess(req.dbUser!.id, rows[0].companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+
+    if (rows[0].status !== 'PENDING') {
+      return res.status(409).json({ error: `Approval request already finalized (${rows[0].status}).` });
+    }
+
+    const authority = checkApprovalAuthority({
+      actorRole: access.role,
+      actorEmail: req.dbUser!.email,
+      requestedBy: rows[0].requestedBy,
+      requiredRole: rows[0].requiredRole,
+      amount: Number(rows[0].amount),
+    });
+    if (!authority.allowed) {
+      return res.status(403).json({
+        error: authority.reason || 'Approval denied by governance policy.',
+        code: 'GOVERNANCE_FORBIDDEN',
+      });
+    }
 
     const [updated] = await db
       .update(approvalRequests)
@@ -2614,7 +2765,18 @@ app.post('/api/ai/extract-lease', requireAuth, async (req: AuthRequest, res) => 
 app.post('/api/ai/insights/:id/review', requireAuth, async (req: AuthRequest, res) => {
   try {
     const id = String(req.params.id);
+    if (!z.string().uuid().safeParse(id).success) {
+      return res.status(400).json({ error: 'INVALID_INSIGHT_UUID' });
+    }
     const status = z.enum(['ACKNOWLEDGED', 'DISMISSED']).parse(req.body.status);
+
+    const existing = await db.select().from(aiInsights).where(eq(aiInsights.id, id)).limit(1);
+    if (!existing[0]) return res.status(404).json({ error: 'AI insight not found' });
+
+    const access = await verifyCompanyAccess(req.dbUser!.id, existing[0].companyId);
+    if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'AI_INSIGHT_REVIEW', res)) return;
+
     const [updated] = await db
       .update(aiInsights)
       .set({ humanApprovalStatus: status, feedbackNote: `Reviewed by ${req.dbUser!.email}` })
@@ -2918,10 +3080,21 @@ app.post('/api/dev-control/phases/:phaseNumber/approve', requireAuth, async (req
   }
 });
 
-app.get('/api/fiscal/policies', requireAuth, async (_req: AuthRequest, res) => {
+app.get('/api/fiscal/policies', requireAuth, async (req: AuthRequest, res) => {
   try {
     await ensureDefaultFiscalPoliciesSeeded();
-    const rows = await db.select().from(fiscalPolicies).orderBy(fiscalPolicies.fiscalGroup);
+    const memberships = await db
+      .select({ companyId: companyMemberships.companyId })
+      .from(companyMemberships)
+      .where(eq(companyMemberships.userId, req.dbUser!.id));
+    const authorizedCompanyIds = memberships.map((m) => m.companyId);
+    if (authorizedCompanyIds.length === 0) return res.json([]);
+
+    const rows = await db
+      .select()
+      .from(fiscalPolicies)
+      .where(inArray(fiscalPolicies.companyId, authorizedCompanyIds))
+      .orderBy(fiscalPolicies.fiscalGroup);
     res.json(rows);
   } catch (error: any) {
     res.status(500).json({ error: error.message || 'Failed to load fiscal policies.' });
@@ -2944,6 +3117,7 @@ app.post('/api/fiscal/policies', requireAuth, async (req: AuthRequest, res) => {
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ORG_ADMIN', res)) return;
 
     const [created] = await db
       .insert(fiscalPolicies)
@@ -3004,6 +3178,7 @@ app.post('/api/assets/batch', requireAuth, async (req: AuthRequest, res) => {
     const parsed = schema.parse(req.body);
     const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
     if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ASSET_WRITE', res)) return;
 
     const threshold = parseFloat(access.company!.capitalizationThreshold);
     for (const item of parsed.items) {
@@ -3414,6 +3589,726 @@ app.post('/api/synthetic/tests/run', requireAuth, async (req: AuthRequest, res) 
     res.json(suite);
   } catch (error: any) {
     res.status(500).json({ error: error.message || 'Synthetic acceptance test suite failed.' });
+  }
+});
+
+// 18. DIGITAL ASSET TWIN, PREDICTIVE MAINTENANCE, REPLACEMENT OPTIMIZER, SCENARIO SIM, DATA QUALITY, COPILOT, DOCUMENTS & GOVERNANCE
+
+// 18a. Digital Asset Twin Detail
+app.get('/api/assets/:id/twin', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const assetId = String(req.params.id);
+    if (!z.string().uuid().safeParse(assetId).success) {
+      return res.status(400).json({ error: 'INVALID_ASSET_UUID' });
+    }
+    const memberships = await db
+      .select({ companyId: companyMemberships.companyId })
+      .from(companyMemberships)
+      .where(eq(companyMemberships.userId, req.dbUser!.id));
+    const authorizedCompanyIds = memberships.map((m) => m.companyId);
+    if (authorizedCompanyIds.length === 0) return res.status(403).json({ error: 'Forbidden' });
+
+    const assetLookup = await db.select().from(assets).where(eq(assets.id, assetId)).limit(1);
+    if (!assetLookup[0]) return res.status(404).json({ error: 'Asset not found' });
+    const access = await verifyCompanyAccess(req.dbUser!.id, assetLookup[0].companyId);
+    if (!access.allowed) return res.status(403).json({ error: 'Forbidden: cross-company access denied.' });
+
+    const twin = await buildDigitalAssetTwin(assetId, [...new Set([...authorizedCompanyIds, assetLookup[0].companyId])]);
+    if (!twin) return res.status(404).json({ error: 'Asset not found' });
+    res.json(twin);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || 'Failed to build Digital Asset Twin.' });
+  }
+});
+
+// 18b. Attach Asset Insurance / Warranty Policy
+app.post('/api/assets/:id/insurances', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const assetId = String(req.params.id);
+    if (!z.string().uuid().safeParse(assetId).success) {
+      return res.status(400).json({ error: 'INVALID_ASSET_UUID' });
+    }
+    const schema = z.object({
+      policyNumber: z.string().min(2),
+      providerName: z.string().min(2),
+      coverageType: z.enum(['ALL_RISK', 'WARRANTY', 'LIABILITY', 'MACHINERY_BREAKDOWN']).default('ALL_RISK'),
+      insuredValue: z.number().positive(),
+      premiumAmount: z.number().nonnegative().default(0),
+      startDate: z.string().min(8),
+      endDate: z.string().min(8),
+      notes: z.string().optional(),
+    });
+    const parsed = schema.parse(req.body);
+    const assetRows = await db.select().from(assets).where(eq(assets.id, assetId)).limit(1);
+    if (!assetRows[0]) return res.status(404).json({ error: 'Asset not found' });
+    const access = await verifyCompanyAccess(req.dbUser!.id, assetRows[0].companyId);
+    if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'ASSET_WRITE', res)) return;
+
+    const [created] = await db
+      .insert(assetInsurances)
+      .values({
+        companyId: assetRows[0].companyId,
+        assetId,
+        policyNumber: parsed.policyNumber,
+        providerName: parsed.providerName,
+        coverageType: parsed.coverageType,
+        insuredValue: parsed.insuredValue.toFixed(2),
+        premiumAmount: parsed.premiumAmount.toFixed(2),
+        startDate: parsed.startDate,
+        endDate: parsed.endDate,
+        status: parsed.endDate < new Date().toISOString().slice(0, 10) ? 'EXPIRED' : 'ACTIVE',
+        notes: parsed.notes,
+      })
+      .returning();
+
+    res.status(201).json(created);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message || 'Failed to add insurance policy.' });
+  }
+});
+
+// 18c. Complete Maintenance Work Order
+app.post('/api/maintenance/:id/complete', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const woId = String(req.params.id);
+    if (!z.string().uuid().safeParse(woId).success) {
+      return res.status(400).json({ error: 'INVALID_WORK_ORDER_UUID' });
+    }
+    const schema = z.object({
+      completedDate: z.string().optional(),
+      partsCost: z.number().nonnegative().optional(),
+      laborCost: z.number().nonnegative().optional(),
+      downtimeHours: z.number().nonnegative().optional(),
+    });
+    const parsed = schema.parse(req.body || {});
+    const rows = await db
+      .select()
+      .from(maintenanceWorkOrders)
+      .where(eq(maintenanceWorkOrders.id, woId))
+      .limit(1);
+    if (!rows[0]) return res.status(404).json({ error: 'Work order not found' });
+    const wo = rows[0];
+    const access = await verifyCompanyAccess(req.dbUser!.id, wo.companyId);
+    if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'MAINTENANCE_WRITE', res)) return;
+
+    const parts = parsed.partsCost !== undefined ? parsed.partsCost : parseFloat(wo.partsCost);
+    const labor = parsed.laborCost !== undefined ? parsed.laborCost : parseFloat(wo.laborCost);
+    const total = round2(parts + labor);
+    const downtime =
+      parsed.downtimeHours !== undefined ? parsed.downtimeHours : parseFloat(wo.downtimeHours);
+
+    const [updated] = await db
+      .update(maintenanceWorkOrders)
+      .set({
+        partsCost: parts.toFixed(2),
+        laborCost: labor.toFixed(2),
+        totalCost: total.toFixed(2),
+        downtimeHours: downtime.toFixed(2),
+        completedDate: parsed.completedDate || new Date().toISOString().slice(0, 10),
+        status: 'COMPLETED',
+      })
+      .where(eq(maintenanceWorkOrders.id, woId))
+      .returning();
+
+    res.json(updated);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message || 'Failed to complete maintenance work order.' });
+  }
+});
+
+// 18d. PSAK 116 / IFRS 16 Lease Modification & Early Termination
+app.post('/api/leases/:id/modify', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const leaseId = String(req.params.id);
+    if (!z.string().uuid().safeParse(leaseId).success) {
+      return res.status(400).json({ error: 'INVALID_LEASE_UUID' });
+    }
+    const schema = z.object({
+      modificationType: z.enum(['REMEASUREMENT', 'REMESAUREMENT', 'SCOPE_EXPANSION', 'EARLY_TERMINATION']),
+      modificationDate: z.string().min(8),
+      newPaymentAmount: z.number().nonnegative().default(0),
+      newRemainingMonths: z.number().int().nonnegative().default(0),
+      newDiscountRate: z.number().nonnegative().default(8.5),
+      notes: z.string().optional(),
+    });
+    const parsed = schema.parse(req.body);
+    const normalizedModType =
+      parsed.modificationType === 'REMESAUREMENT' ? 'REMEASUREMENT' : parsed.modificationType;
+    const rows = await db.select().from(leaseContracts).where(eq(leaseContracts.id, leaseId)).limit(1);
+    if (!rows[0]) return res.status(404).json({ error: 'Lease contract not found' });
+    const lease = rows[0];
+    if (lease.status === 'TERMINATED') {
+      return res.status(400).json({ error: 'Lease contract is already terminated.' });
+    }
+    const access = await verifyCompanyAccess(req.dbUser!.id, lease.companyId);
+    if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'LEASE_WRITE', res)) return;
+
+    const periodCode = parsed.modificationDate.slice(0, 7);
+    await assertAccountingPeriodOpen(lease.companyId, periodCode);
+
+    const oldLiability = parseFloat(lease.outstandingLiability);
+    const oldRou = parseFloat(lease.rouCarryingAmount);
+
+    if (normalizedModType === 'EARLY_TERMINATION') {
+      const gainLoss = round2(oldLiability - oldRou); // Dr Liability, Cr ROU -> net P&L gain if liability > ROU
+      const [mod] = await db
+        .insert(leaseModifications)
+        .values({
+          leaseId: lease.id,
+          companyId: lease.companyId,
+          modificationDate: parsed.modificationDate,
+          modificationType: 'EARLY_TERMINATION',
+          newPaymentAmount: '0.00',
+          newRemainingMonths: 0,
+          newDiscountRate: parsed.newDiscountRate.toFixed(4),
+          liabilityDelta: (-oldLiability).toFixed(2),
+          rouDelta: (-oldRou).toFixed(2),
+          gainLoss: gainLoss.toFixed(2),
+          notes: parsed.notes || 'Early lease termination under PSAK 116',
+        })
+        .returning();
+
+      await db
+        .update(leaseContracts)
+        .set({
+          outstandingLiability: '0.00',
+          rouCarryingAmount: '0.00',
+          currentLiability: '0.00',
+          nonCurrentLiability: '0.00',
+          status: 'TERMINATED',
+          terminationClauseNotes: parsed.notes || lease.terminationClauseNotes,
+        })
+        .where(eq(leaseContracts.id, lease.id));
+
+      if (oldLiability > 0 || oldRou > 0) {
+        const lines: any[] = [];
+        if (oldLiability > 0) {
+          lines.push({ accountCode: '2410', accountName: 'Lease Liability Derecognition', debit: oldLiability, credit: 0 });
+        }
+        if (oldRou > 0) {
+          lines.push({ accountCode: '1610', accountName: 'Right-of-Use Asset Derecognition', debit: 0, credit: oldRou });
+        }
+        if (gainLoss > 0) {
+          lines.push({ accountCode: '4220', accountName: 'Gain on Lease Termination', debit: 0, credit: gainLoss });
+        } else if (gainLoss < 0) {
+          lines.push({ accountCode: '6420', accountName: 'Loss on Lease Termination', debit: Math.abs(gainLoss), credit: 0 });
+        }
+        await postBalancedJournalEvent({
+          companyId: lease.companyId,
+          bookCode: 'PSAK',
+          sourceModule: 'LEASE',
+          sourceRecordId: mod.id,
+          eventType: 'LEASE_TERMINATION',
+          periodCode,
+          postingDate: parsed.modificationDate,
+          description: `Early termination of lease ${lease.contractNumber}`,
+          idempotencyKey: `LEASE-TERM-${mod.id}`,
+          userId: req.dbUser!.id,
+          userEmail: req.dbUser!.email,
+          lines,
+        });
+      }
+      return res.status(201).json(mod);
+    }
+
+    const termMonths = Math.max(1, parsed.newRemainingMonths);
+    const measurement = calculateLeaseMeasurement({
+      paymentAmount: Math.max(1, parsed.newPaymentAmount),
+      leaseTermMonths: termMonths,
+      paymentFrequency: lease.paymentFrequency as 'ANNUAL' | 'MONTHLY' | 'QUARTERLY',
+      paymentTiming: lease.paymentTiming as 'END' | 'BEGINNING',
+      discountRateAnnualPct: parsed.newDiscountRate,
+      initialDirectCosts: 0,
+      prepaidLease: 0,
+      leaseIncentives: 0,
+      restorationObligation: 0,
+      commencementDate: parsed.modificationDate,
+    });
+
+    const liabilityDelta = round2(measurement.initialLiability - oldLiability);
+    const newRou = round2(Math.max(0, oldRou + liabilityDelta));
+
+    const [mod] = await db
+      .insert(leaseModifications)
+      .values({
+        leaseId: lease.id,
+        companyId: lease.companyId,
+        modificationDate: parsed.modificationDate,
+        modificationType: normalizedModType,
+        newPaymentAmount: parsed.newPaymentAmount.toFixed(2),
+        newRemainingMonths: termMonths,
+        newDiscountRate: parsed.newDiscountRate.toFixed(4),
+        liabilityDelta: liabilityDelta.toFixed(2),
+        rouDelta: liabilityDelta.toFixed(2),
+        gainLoss: '0.00',
+        notes: parsed.notes || 'PSAK 116 remeasurement',
+      })
+      .returning();
+
+    await db
+      .update(leaseContracts)
+      .set({
+        paymentAmount: parsed.newPaymentAmount.toFixed(2),
+        discountRateAnnual: parsed.newDiscountRate.toFixed(4),
+        outstandingLiability: measurement.initialLiability.toFixed(2),
+        rouCarryingAmount: newRou.toFixed(2),
+        currentLiability: measurement.currentLiability.toFixed(2),
+        nonCurrentLiability: measurement.nonCurrentLiability.toFixed(2),
+        status: 'MODIFIED',
+      })
+      .where(eq(leaseContracts.id, lease.id));
+
+    if (Math.abs(liabilityDelta) >= 1) {
+      const absDelta = Math.abs(liabilityDelta);
+      await postBalancedJournalEvent({
+        companyId: lease.companyId,
+        bookCode: 'PSAK',
+        sourceModule: 'LEASE',
+        sourceRecordId: mod.id,
+        eventType: 'LEASE_MODIFICATION',
+        periodCode,
+        postingDate: parsed.modificationDate,
+        description: `Lease modification ${lease.contractNumber} (${parsed.modificationType})`,
+        idempotencyKey: `LEASE-MOD-${mod.id}`,
+        userId: req.dbUser!.id,
+        userEmail: req.dbUser!.email,
+        lines:
+          liabilityDelta > 0
+            ? [
+                { accountCode: '1610', accountName: 'Right-of-Use Asset Adjustment', debit: absDelta, credit: 0 },
+                { accountCode: '2410', accountName: 'Lease Liability Remeasurement', debit: 0, credit: absDelta },
+              ]
+            : [
+                { accountCode: '2410', accountName: 'Lease Liability Remeasurement', debit: absDelta, credit: 0 },
+                { accountCode: '1610', accountName: 'Right-of-Use Asset Adjustment', debit: 0, credit: absDelta },
+              ],
+      });
+    }
+
+    res.status(201).json(mod);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message || 'Failed to modify lease contract.' });
+  }
+});
+
+// 18e. Predictive Maintenance & Asset Replacement Optimizer
+app.get('/api/intelligence/predictive-replacement', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const scope = await resolveScopedCompanies(
+      req.dbUser!.id,
+      req.query.companyId as string | undefined,
+      req.query.consolidated === 'true'
+    );
+    const discountRatePct = Number(req.query.discountRatePct) || 10;
+    const result = await analyzePredictiveMaintenanceAndReplacement(scope.companyIds, discountRatePct);
+    res.json({
+      companyScope: scope.primaryCompany.name,
+      discountRatePct,
+      ...result,
+    });
+  } catch (error: any) {
+    res.status(error.status || 500).json({ error: error.message || 'Predictive intelligence failed.' });
+  }
+});
+
+// 18f. Data Quality Center Audit
+app.get('/api/intelligence/data-quality', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const scope = await resolveScopedCompanies(
+      req.dbUser!.id,
+      req.query.companyId as string | undefined,
+      req.query.consolidated === 'true'
+    );
+    const report = await runDataQualityAudit(scope.companyIds);
+    res.json({
+      companyScope: scope.primaryCompany.name,
+      ...report,
+    });
+  } catch (error: any) {
+    res.status(error.status || 500).json({ error: error.message || 'Data quality audit failed.' });
+  }
+});
+
+// 18g. Financial Scenario Simulator (Bull / Base / Bear / Custom)
+app.post('/api/intelligence/scenario-sim', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const schema = z.object({
+      companyId: z.string().uuid().optional(),
+      consolidated: z.boolean().default(true),
+      scenarioPreset: z.enum(['BULL', 'BASE', 'BEAR', 'CUSTOM']).default('BASE'),
+      horizonYears: z.number().int().min(3).max(10).default(5),
+      discountRatePct: z.number().min(1).max(35).default(10),
+      capexGrowthPct: z.number().min(-50).max(100).default(8),
+      revenueYieldOnAssetsPct: z.number().min(0).max(150).default(24),
+      maintenanceInflationPct: z.number().min(-20).max(50).default(6),
+      leaseRateBpsDelta: z.number().min(-500).max(1000).default(0),
+      replacementTimingYear: z.number().int().min(1).max(10).default(3),
+    });
+    const parsed = schema.parse(req.body || {});
+    const scope = await resolveScopedCompanies(req.dbUser!.id, parsed.companyId, parsed.consolidated);
+    const result = await runFinancialScenarioSimulation(scope.companyIds, parsed);
+    res.json({
+      companyScope: scope.primaryCompany.name,
+      ...result,
+    });
+  } catch (error: any) {
+    res.status(error.status || 400).json({ error: error.message || 'Scenario simulation failed.' });
+  }
+});
+
+// 18h. Grounded AI Finance Copilot (Scoped + Governance Guarded)
+app.post('/api/ai/copilot', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const schema = z.object({
+      companyId: z.string().uuid().optional(),
+      consolidated: z.boolean().default(true),
+      reportingPeriod: z.string().default('2026-12'),
+      question: z.string().min(3).max(2000),
+    });
+    const parsed = schema.parse(req.body || {});
+    const scope = await resolveScopedCompanies(req.dbUser!.id, parsed.companyId, parsed.consolidated);
+    if (!enforcePermission(scope.role, 'AI_COPILOT_USE', res)) return;
+
+    const [compRows, assetRows, bookRows, leaseRows, capexRows, maintRows, cipRows, journalRows, approvalRows] =
+      await Promise.all([
+        db.select().from(companies).where(inArray(companies.id, scope.companyIds)),
+        db.select().from(assets).where(inArray(assets.companyId, scope.companyIds)),
+        db.select().from(assetBooks).where(inArray(assetBooks.companyId, scope.companyIds)),
+        db.select().from(leaseContracts).where(inArray(leaseContracts.companyId, scope.companyIds)),
+        db.select().from(capexBudgets).where(inArray(capexBudgets.companyId, scope.companyIds)),
+        db.select().from(maintenanceWorkOrders).where(inArray(maintenanceWorkOrders.companyId, scope.companyIds)),
+        db.select().from(cipProjects).where(inArray(cipProjects.companyId, scope.companyIds)),
+        db.select().from(journalEntries).where(inArray(journalEntries.companyId, scope.companyIds)),
+        db.select().from(approvalRequests).where(inArray(approvalRequests.companyId, scope.companyIds)),
+      ]);
+
+    const psakNetBookValue = round2(
+      bookRows.filter((b) => b.bookCode === 'PSAK').reduce((s, b) => s + parseFloat(b.netBookValue), 0)
+    );
+    const fiscalNetBookValue = round2(
+      bookRows.filter((b) => b.bookCode === 'FISCAL').reduce((s, b) => s + parseFloat(b.netBookValue), 0)
+    );
+
+    const response = await askGroundedFinanceCopilot({
+      question: parsed.question,
+      reportingPeriod: parsed.reportingPeriod,
+      companyScope:
+        compRows.length > 1
+          ? `${scope.primaryCompany.name} (Consolidated ${compRows.length} Entities)`
+          : scope.primaryCompany.name,
+      authorizedCompanyNames: compRows.map((c) => c.name),
+      snapshot: {
+        companyName: scope.primaryCompany.name,
+        totalAssetsCount: assetRows.length,
+        totalAcquisitionCost: round2(assetRows.reduce((s, a) => s + parseFloat(a.acquisitionCost), 0)),
+        psakNetBookValue,
+        ifrsNetBookValue: round2(
+          bookRows.filter((b) => b.bookCode === 'IFRS').reduce((s, b) => s + parseFloat(b.netBookValue), 0)
+        ),
+        fiscalNetBookValue,
+        psakFiscalDiff: round2(psakNetBookValue - fiscalNetBookValue),
+        activeLeasesCount: leaseRows.filter((l) => l.status === 'ACTIVE' || l.status === 'MODIFIED').length,
+        totalLeaseLiability: round2(leaseRows.reduce((s, l) => s + parseFloat(l.outstandingLiability), 0)),
+        totalRouAsset: round2(leaseRows.reduce((s, l) => s + parseFloat(l.rouCarryingAmount), 0)),
+        totalCapexBudget: round2(capexRows.reduce((s, c) => s + parseFloat(c.budgetAmount), 0)),
+        totalCapexActual: round2(capexRows.reduce((s, c) => s + parseFloat(c.actualAmount), 0)),
+        maintenanceCostTotal: round2(maintRows.reduce((s, m) => s + parseFloat(m.totalCost), 0)),
+        underMaintenanceCount: assetRows.filter((a) => a.status === 'UNDER_MAINTENANCE').length,
+        pendingMaintenanceCount: maintRows.filter((m) => m.status !== 'COMPLETED').length,
+        cipTotalSpend: round2(
+          cipRows.reduce(
+            (s, p) =>
+              s + parseFloat(p.materialCost) + parseFloat(p.laborCost) + parseFloat(p.contractorCost) + parseFloat(p.overheadCost),
+            0
+          )
+        ),
+        journalsCount: journalRows.length,
+        openApprovalsCount: approvalRows.filter((a) => a.status === 'PENDING').length,
+      },
+    });
+
+    res.json(response);
+  } catch (error: any) {
+    res.status(error.status || 500).json({ error: error.message || 'AI Copilot request failed.' });
+  }
+});
+
+// 18i. Document Intelligence Pipeline (Extract, List, Review/Approve & Audit Trail)
+app.get('/api/documents', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const scope = await resolveScopedCompanies(
+      req.dbUser!.id,
+      req.query.companyId as string | undefined,
+      req.query.consolidated === 'true'
+    );
+    const rows = await db
+      .select()
+      .from(assetDocuments)
+      .where(inArray(assetDocuments.companyId, scope.companyIds))
+      .orderBy(desc(assetDocuments.createdAt));
+    res.json(rows);
+  } catch (error: any) {
+    res.status(error.status || 500).json({ error: error.message || 'Failed to load documents.' });
+  }
+});
+
+app.post('/api/documents/extract', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const schema = z.object({
+      companyId: z.string().uuid(),
+      assetId: z.string().uuid().optional(),
+      leaseId: z.string().uuid().optional(),
+      fileName: z.string().min(1),
+      mimeType: z.string().default('text/plain'),
+      documentTypeHint: z.string().optional(),
+      textContent: z.string().optional(),
+      base64Data: z.string().optional(),
+    });
+    const parsed = schema.parse(req.body);
+    if (!parsed.textContent && !parsed.base64Data) {
+      return res.status(400).json({ error: 'Provide either document textContent or base64Data.' });
+    }
+    const access = await verifyCompanyAccess(req.dbUser!.id, parsed.companyId);
+    if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'DOCUMENT_UPLOAD', res)) return;
+
+    const extracted = await extractIntelligentDocument({
+      fileName: parsed.fileName,
+      mimeType: parsed.mimeType,
+      textContent: parsed.textContent,
+      base64Data: parsed.base64Data,
+      documentTypeHint: parsed.documentTypeHint,
+    });
+
+    const [saved] = await db
+      .insert(assetDocuments)
+      .values({
+        companyId: parsed.companyId,
+        assetId: parsed.assetId || null,
+        leaseId: parsed.leaseId || null,
+        documentType: extracted.documentType || 'INVOICE',
+        documentNumber: extracted.documentNumber || null,
+        fileName: parsed.fileName,
+        mimeType: parsed.mimeType,
+        summary: extracted.summary,
+        extractedFieldsJson: extracted,
+        validationFlagsJson: extracted.validationFlags || [],
+        confidencePct: Math.min(99, Math.max(40, extracted.confidencePct || 85)),
+        reviewStatus: 'PENDING_REVIEW',
+        uploadedBy: req.dbUser!.email,
+      })
+      .returning();
+
+    await db.insert(auditLogs).values({
+      userId: req.dbUser!.id,
+      userEmail: req.dbUser!.email,
+      companyId: parsed.companyId,
+      action: 'DOCUMENT_EXTRACTED',
+      entity: 'asset_documents',
+      recordId: saved.id,
+      afterValue: {
+        fileName: saved.fileName,
+        documentType: saved.documentType,
+        confidencePct: saved.confidencePct,
+      },
+      reason: 'AI Document Intelligence extraction awaiting human review',
+    });
+
+    res.status(201).json(saved);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message || 'Document extraction failed.' });
+  }
+});
+
+app.post('/api/documents/:id/review', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const docId = String(req.params.id);
+    if (!z.string().uuid().safeParse(docId).success) {
+      return res.status(400).json({ error: 'INVALID_DOCUMENT_UUID' });
+    }
+    const schema = z.object({
+      reviewStatus: z.enum(['VERIFIED', 'REJECTED']),
+      assetId: z.string().uuid().optional(),
+      leaseId: z.string().uuid().optional(),
+    });
+    const parsed = schema.parse(req.body);
+    const existing = await db.select().from(assetDocuments).where(eq(assetDocuments.id, docId)).limit(1);
+    if (!existing[0]) return res.status(404).json({ error: 'Document not found' });
+
+    const access = await verifyCompanyAccess(req.dbUser!.id, existing[0].companyId);
+    if (!access.allowed) return res.status(403).json({ error: 'Forbidden' });
+    if (!enforcePermission(access.role, 'DOCUMENT_VERIFY', res)) return;
+
+    const [updated] = await db
+      .update(assetDocuments)
+      .set({
+        reviewStatus: parsed.reviewStatus,
+        assetId: parsed.assetId !== undefined ? parsed.assetId : existing[0].assetId,
+        leaseId: parsed.leaseId !== undefined ? parsed.leaseId : existing[0].leaseId,
+        reviewedBy: req.dbUser!.email,
+        reviewedAt: new Date(),
+      })
+      .where(eq(assetDocuments.id, docId))
+      .returning();
+
+    await db.insert(auditLogs).values({
+      userId: req.dbUser!.id,
+      userEmail: req.dbUser!.email,
+      companyId: updated.companyId,
+      action: `DOCUMENT_${parsed.reviewStatus}`,
+      entity: 'asset_documents',
+      recordId: updated.id,
+      beforeValue: { reviewStatus: existing[0].reviewStatus },
+      afterValue: { reviewStatus: parsed.reviewStatus },
+      reason: `Human validation by ${req.dbUser!.email}`,
+    });
+
+    res.json(updated);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message || 'Document review failed.' });
+  }
+});
+
+// 18j. Governance Overview, Active Role Switcher & Trial Balance
+app.get('/api/governance/overview', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const activeRole = normalizeRole(req.dbUser!.role);
+    const roleDefinition = getRoleDefinition(activeRole);
+    res.json({
+      activeOperator: {
+        id: req.dbUser!.id,
+        email: req.dbUser!.email,
+        displayName: req.dbUser!.displayName,
+        rawRole: req.dbUser!.role,
+        activeRole,
+        roleDefinition,
+      },
+      allPermissions: ALL_PERMISSIONS,
+      roles: ROLE_MATRIX,
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || 'Failed to load governance overview.' });
+  }
+});
+
+app.post('/api/governance/active-role', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const schema = z.object({
+      role: z.enum([
+        'SUPER_ADMIN',
+        'ORGANIZATION_ADMIN',
+        'FINANCE_DIRECTOR',
+        'FINANCE_MANAGER',
+        'FINANCIAL_CONTROLLER',
+        'ASSET_MANAGER',
+        'PROCUREMENT',
+        'MAINTENANCE_MANAGER',
+        'AUDITOR',
+        'READ_ONLY_EXECUTIVE',
+      ]),
+    });
+    const parsed = schema.parse(req.body);
+    const prevRole = normalizeRole(req.dbUser!.role);
+
+    const [updatedUser] = await db
+      .update(users)
+      .set({ role: parsed.role })
+      .where(eq(users.id, req.dbUser!.id))
+      .returning();
+
+    invalidateCachedWorkspaceUser();
+
+    const memberships = await db
+      .select({ companyId: companyMemberships.companyId })
+      .from(companyMemberships)
+      .where(eq(companyMemberships.userId, req.dbUser!.id))
+      .limit(1);
+
+    if (memberships[0]) {
+      await db.insert(auditLogs).values({
+        userId: req.dbUser!.id,
+        userEmail: req.dbUser!.email,
+        companyId: memberships[0].companyId,
+        action: 'GOVERNANCE_ROLE_SWITCHED',
+        entity: 'users',
+        recordId: req.dbUser!.id,
+        beforeValue: { role: prevRole },
+        afterValue: { role: parsed.role },
+        reason: `Active workspace operator role switched to ${parsed.role}`,
+      });
+    }
+
+    res.json({
+      activeRole: parsed.role,
+      roleDefinition: getRoleDefinition(parsed.role),
+      user: updatedUser,
+    });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message || 'Failed to switch active role.' });
+  }
+});
+
+app.get('/api/governance/trial-balance', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const scope = await resolveScopedCompanies(
+      req.dbUser!.id,
+      req.query.companyId as string | undefined,
+      req.query.consolidated === 'true'
+    );
+    const bookCode = String(req.query.bookCode || 'PSAK').toUpperCase();
+    const entries = await db
+      .select()
+      .from(journalEntries)
+      .where(
+        and(
+          inArray(journalEntries.companyId, scope.companyIds),
+          bookCode === 'ALL' ? undefined : eq(journalEntries.bookCode, bookCode)
+        )
+      );
+    const entryIds = entries.map((e) => e.id);
+    const lines = entryIds.length
+      ? await db.select().from(journalLines).where(inArray(journalLines.journalEntryId, entryIds))
+      : [];
+
+    const accountMap = new Map<
+      string,
+      { accountCode: string; accountName: string; totalDebit: number; totalCredit: number; netBalance: number }
+    >();
+
+    for (const l of lines) {
+      const existing = accountMap.get(l.accountCode) || {
+        accountCode: l.accountCode,
+        accountName: l.accountName,
+        totalDebit: 0,
+        totalCredit: 0,
+        netBalance: 0,
+      };
+      existing.totalDebit = round2(existing.totalDebit + parseFloat(l.debit));
+      existing.totalCredit = round2(existing.totalCredit + parseFloat(l.credit));
+      existing.netBalance = round2(existing.totalDebit - existing.totalCredit);
+      accountMap.set(l.accountCode, existing);
+    }
+
+    const accounts = Array.from(accountMap.values()).sort((a, b) =>
+      a.accountCode.localeCompare(b.accountCode)
+    );
+    const grandDebit = round2(accounts.reduce((s, a) => s + a.totalDebit, 0));
+    const grandCredit = round2(accounts.reduce((s, a) => s + a.totalCredit, 0));
+
+    res.json({
+      bookCode,
+      companyScope: scope.primaryCompany.name,
+      entryCount: entries.length,
+      grandDebit,
+      grandCredit,
+      isBalanced: Math.abs(grandDebit - grandCredit) < 0.01,
+      accounts,
+    });
+  } catch (error: any) {
+    res.status(error.status || 500).json({ error: error.message || 'Failed to compute trial balance.' });
   }
 });
 

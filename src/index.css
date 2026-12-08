@@ -3,6 +3,18 @@
 
 @layer base {
   :root {
+    --bg-primary: #F4F7FB;
+    --bg-secondary: #FFFFFF;
+    --bg-surface: #FFFFFF;
+    --bg-elevated: #F1F5F9;
+    --border-terminal: #CBD5E1;
+    --text-primary: #0F172A;
+    --text-secondary: #334155;
+    --text-muted: #64748B;
+    --text-disabled: #94A3B8;
+  }
+
+  html.dark {
     --bg-primary: #080B10;
     --bg-secondary: #0D1118;
     --bg-surface: #121923;
@@ -16,9 +28,10 @@
 
   body {
     font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #080B10;
-    color: #F1F5F9;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
+    transition: background-color 150ms ease, color 150ms ease;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -33,13 +46,106 @@
 }
 
 .terminal-surface {
-  background-color: #121923;
-  border: 1px solid #273342;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-terminal);
 }
 
 .terminal-surface-elevated {
-  background-color: #182230;
-  border: 1px solid #273342;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-terminal);
+}
+
+/* Light Mode Adaptive Surface & Contrast Overrides */
+html:not(.dark) .bg-\[\#080B10\],
+html:not(.dark) .bg-slate-950,
+html:not(.dark) .bg-slate-950\/50,
+html:not(.dark) .bg-slate-950\/60,
+html:not(.dark) .bg-slate-950\/80 {
+  background-color: #F4F7FB !important;
+}
+
+html:not(.dark) .bg-\[\#0D1118\],
+html:not(.dark) .bg-\[\#0D1118\]\/95,
+html:not(.dark) .bg-\[\#0D1118\]\/60 {
+  background-color: #FFFFFF !important;
+}
+
+html:not(.dark) .bg-\[\#121923\],
+html:not(.dark) .bg-\[\#121923\]\/95,
+html:not(.dark) .bg-slate-900,
+html:not(.dark) .bg-slate-900\/40,
+html:not(.dark) .bg-slate-900\/60,
+html:not(.dark) .bg-slate-900\/70,
+html:not(.dark) .bg-slate-900\/80,
+html:not(.dark) .bg-slate-900\/90 {
+  background-color: #FFFFFF !important;
+}
+
+html:not(.dark) .bg-\[\#182230\],
+html:not(.dark) .bg-slate-800,
+html:not(.dark) .bg-slate-800\/50,
+html:not(.dark) .bg-slate-800\/60,
+html:not(.dark) .bg-slate-800\/80 {
+  background-color: #EEF2F7 !important;
+}
+
+html:not(.dark) .bg-\[\#101722\] {
+  background-color: #F8FAFC !important;
+}
+
+html:not(.dark) .border-\[\#273342\],
+html:not(.dark) .border-slate-800,
+html:not(.dark) .border-slate-700,
+html:not(.dark) .border-slate-700\/60 {
+  border-color: #CBD5E1 !important;
+}
+
+html:not(.dark) .text-\[\#F1F5F9\],
+html:not(.dark) .text-slate-100,
+html:not(.dark) .text-slate-200 {
+  color: #0F172A !important;
+}
+
+html:not(.dark) .text-\[\#A5B1C2\],
+html:not(.dark) .text-slate-300 {
+  color: #334155 !important;
+}
+
+html:not(.dark) .text-\[\#718096\],
+html:not(.dark) .text-slate-400,
+html:not(.dark) .text-slate-500 {
+  color: #475569 !important;
+}
+
+/* Preserve readable white text inside saturated action buttons & dark chart wells */
+html:not(.dark) .text-white:not(
+  .bg-blue-600, .bg-blue-700, .bg-\[\#398BFF\], .bg-emerald-600, .bg-emerald-700,
+  .bg-red-600, .bg-amber-600, .bg-indigo-600, .bg-purple-600, .bg-cyan-600, .echart-canvas-well *
+) {
+  color: #0F172A !important;
+}
+
+html:not(.dark) .echart-canvas-well {
+  background-color: #0F172A !important;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+html:not(.dark) input,
+html:not(.dark) select,
+html:not(.dark) textarea {
+  color: #0F172A !important;
+  background-color: #FFFFFF !important;
+}
+
+html:not(.dark) .bg-amber-950\/40 {
+  background-color: #FFFBEB !important;
+  border-color: #F59E0B !important;
+}
+html:not(.dark) .text-amber-300,
+html:not(.dark) .text-amber-200,
+html:not(.dark) .text-amber-200\/80 {
+  color: #92400E !important;
 }
 
 @media print {
